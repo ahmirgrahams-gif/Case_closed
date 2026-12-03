@@ -167,7 +167,9 @@ function renderSmart(){
         '<h2>'+offlineEscape(report.hypothesis.title)+'</h2>'+
         '<p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
         '<p class="small">'+offlineEscape(report.summary)+'</p>'+
-        '<h3>Recommended safe checks</h3><ol class="steps">'+report.steps.map(s=>'<li>'+offlineEscape(s)+'</li>').join('')+'</ol>'+
+        '<h3>What we know</h3><div class="timeline">'+Object.entries(offlineSession.answers).map(([key,value])=>'<div><b>'+offlineEscape(key.replace(/_/g," "))+'</b><p>'+offlineEscape(value)+'</p></div>').join('')+'</div>'+ 
+        '<h3>Why this might be happening</h3><p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
+        '<h3>What to do next (safest checks first)</h3><ol class="steps">'+report.steps.map((s,i)=>'<li><b>Check '+(i+1)+'.</b> '+offlineEscape(s)+'</li>').join('')+'</ol>'+
         '<h3>Verify the original problem</h3><ol class="steps">'+report.verification.map(s=>'<li>'+offlineEscape(s)+'</li>').join('')+'</ol>'+
         (report.verified.length?'<h3>Actual device observations</h3>'+report.verified.map(x=>'<p class="small">'+offlineEscape(x.title)+': '+offlineEscape(x.summary)+' — '+offlineEscape(x.source)+'</p>').join(''):'')+
         '<p class="small">This is a tentative troubleshooting direction, not an AI diagnosis or proof of a fix. No changes are made automatically.</p>'+
@@ -186,6 +188,8 @@ function renderSmart(){
   if(begin)begin.onclick=smartStart;
   document.querySelectorAll("[data-starter]").forEach(b=>b.onclick=()=>{
     const choice=offline.starters[Number(b.dataset.starter)];
+    const field=document.getElementById("smart-report");
+    if(field)field.value=choice.text;
     smartReport=choice.text;
     smartStart();
   });
@@ -202,6 +206,12 @@ function renderSmart(){
 let alertState=null,alertError="",alertLoading=false,inspectedFile=null,fileMessage="";
 function renderUpdates(){
   const entries=[
+    {version:"0.5.0",date:"December 3, 2026",items:[
+      "Moved the main case flow to freeform typed symptoms with no API key.",
+      "Added adaptive offline questions, specific explanations and verification steps.",
+      "Introduced Case Closed Shield browser privacy controls and a new product website.",
+      "Kept the existing animated file mascot, Windows security scans and startup animation."
+    ]},
     {version:"0.4.0",date:"November 19, 2026",items:[
       "Added background device checks every 15 minutes while the desktop application runs in the Windows tray.",
       "Added a walking case-file character that can alert from the bottom-right corner when a new finding needs review.",
