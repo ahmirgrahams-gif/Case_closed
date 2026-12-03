@@ -1,5 +1,6 @@
 "use strict";
 // Case Closed AI API gateway. Deploy separately: no provider keys in the desktop build.
+import {enforceScope,validateScopeOutput,SCOPE_POLICY,SCOPE_MESSAGE} from "../../src/support-scope.mjs";
 const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const safe=(s,n=1600)=>typeof s==="string"?s.slice(0,n):"";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
@@ -18,7 +19,8 @@ const schema={
  }
 };
 const instructions=[
- "You are Case Closed AI, a patient Windows support investigator.",
+ "You are Case Closed AI, a strictly domain-limited computer and device troubleshooting investigator.",
+ SCOPE_POLICY,
  "Analyze the ACTUAL reported issue; don't just repeat a category questionnaire.",
  "Explain what might be wrong, evidence supporting each hypothesis and uncertainty.",
  "Provide actionable ordered instructions understandable to a beginner.",
@@ -54,7 +56,9 @@ async function provider(payload,env){
   const data=await response.json();
   const text=outputText(data);
   if(!text)throw Error("Provider returned an empty explanation");
-  return sanitizeAnswer(JSON.parse(text));
+  const answer=JSON.parse(text);
+  if(!validateScopeOutput(answer))throw Error(SCOPE_MESSAGE);
+  return sanitizeAnswer(answer);
  }finally{clearTimeout(timer);}
 }
 export default {
@@ -71,6 +75,7 @@ export default {
   try{body=JSON.parse(raw);}catch{return json({error:"Invalid JSON"},400);}
   const symptom=safe(body?.symptom,1400).trim();
   if(symptom.length<10)return json({error:"Describe the problem in more detail"},400);
+  try{enforceScope(symptom);}catch{return json({error:SCOPE_MESSAGE,code:"outside_support_scope"},422);}
   const answers=Array.isArray(body?.answers)?body.answers.slice(-8).map(x=>({
     question:safe(x?.question,250),answer:safe(x?.answer,300)
   })):[];
