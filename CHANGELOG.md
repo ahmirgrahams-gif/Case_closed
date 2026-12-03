@@ -1,5 +1,15 @@
 # Case Closed AI — Update Log
 
+## v0.5.0 — December 3, 2026 (development release)
+- Replaced the consumer-facing API-key form with a freeform symptom description, optional suggested starting points, and conditional offline follow-up questions.
+- Added basic evidence-aware troubleshooting explanations, safe action suggestions, and a verification checklist, with unknown root causes explicitly labeled as unconfirmed.
+- Connected a device-scan finding to the symptom-based investigation and continued saving user-confirmed outcomes to the local casebook.
+- Added the **Case Closed Shield** Chromium browser extension prototype with five disclosed third-party tracker rules and an editable personal domain blacklist. Matching blacklisted top-level navigations redirect to an explanatory local warning page.
+- Added the animated file mascot to the extension popup and blocked-site experience. Tab closing is only a user-invoked action.
+- Added a responsive Case Closed AI product website in `site/` with feature explanations, Windows installer links, version history and an animated mascot.
+- Added GitHub workflows for Pages hosting, extension ZIP packaging, and regression tests. Windows and browser integration testing remains necessary before a production release.
+- No automatic malicious-site classification, file-system minifilter driver, malware signature engine, antivirus replacement, hosted AI, or automated repairs are included. Do not disable Windows Defender.
+
 ## v0.4.0 — November 19, 2026
 - Added an in-app Update Log view with prior version summaries.
 - Added background device-health monitoring on a 15-minute schedule while the application stays active in the Windows system tray.
