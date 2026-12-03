@@ -2,14 +2,15 @@
   "name": "case-closed-ai",
   "version": "0.5.0",
   "private": true,
-  "description": "Case Closed AI Windows diagnostic investigator with offline symptom-led cases, and Case Closed Shield browser protection",
+  "description": "Case Closed AI Windows device investigator with offline symptom-guided cases and Case Closed Shield browser companion",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
     "build:win": "npm run icons && electron-builder --win nsis --x64 --publish never",
     "test": "node --test test/*.test.cjs",
     "icons": "node scripts/generate-icon.cjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:shield": "node --test test/shield.test.cjs"
   },
   "devDependencies": {
     "electron": "^33.4.0",
@@ -22,9 +23,9 @@
     "productName": "Case Closed AI",
     "files": [
       "index.html",
+      "src/**/*",
       "desktop/**/*",
       "assets/**/*",
-      "src/**/*",
       "package.json"
     ],
     "directories": {
