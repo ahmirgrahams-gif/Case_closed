@@ -259,7 +259,8 @@ function renderSmart(){
         '<article class="card"><div class="topline"><span class="tag">'+html(x.source||"OS")+'</span><span class="status">'+html(evidenceStatus(x.status))+'</span></div><b>'+html(x.title)+'</b><p>'+html(x.summary||"")+'</p><p class="small">'+html(x.evidence||"Measured on this device")+'</p></article>').join('')+'</div>':'')+
       (caseScanError?'<p role="alert" style="color:#e6a08b">'+html(caseScanError)+'</p>':'')+
       '</section>'+
-
+      '<div class="actions"><button class="btn" id="smart-begin">Analyze my computer problem →</button></div>'+
+      '<p class="small">Get immediate, issue-specific troubleshooting and safety checks. This always works without a model, account, or API key. Use Qwen3.5 below for a deeper follow-up.</p>'+
       '<div class="panel" style="margin:14px 0"><h3>Local Qwen3.5 · Ollama</h3>'+
       '<p class="small">Your typed problem and attached scan findings stay on this computer when you use local AI. Ollama must be installed and running.</p>'+
       '<p class="small" role="status">'+offlineEscape(localState?.message||"Checking your local Ollama connection…")+'</p>'+
@@ -280,7 +281,7 @@ function renderSmart(){
       '<div class="panel" style="margin:14px 0"><h3>Other ways to investigate</h3>'+
       '<p class="small">'+(liveState?.available?'Live AI is connected and can understand descriptions outside the predefined guides.':'Offline guided checks are ready. '+offlineEscape(liveState?.message||'Checking whether online AI is available…'))+'</p>'+
       (liveState?.available?'<label class="choice"><input id="cloud-consent" type="checkbox"> I agree to send my problem description and explicitly attached observations to Case Closed AI’s online service. Do not include passwords or secrets.</label><button class="btn" id="smart-cloud-begin">Ask live AI →</button>':'')+
-      '<button class="btn secondary" id="smart-begin">Get offline troubleshooting steps →</button></div>'+
+      '</div>'+
       '<h3 class="section-head">Or start with a common problem</h3>'+
       '<div class="categories">'+offline.starters.map((s,i)=>'<button class="chip" data-starter="'+i+'">'+offlineEscape(s.title)+'</button>').join('')+'</div>'+
       '</section>';
