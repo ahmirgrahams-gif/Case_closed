@@ -38,14 +38,34 @@ $("#auto-cancel").addEventListener("change",async e=>{
  catch(error){feedback.textContent=error.message;await render();}
 });
 $("#open-alerts").addEventListener("click",async()=>{try{await query("OPEN_ALERTS");window.close();}catch(e){feedback.textContent=e.message;}});
-let current=null;
+let current=null,currentTabId=null;
 chrome.tabs.query({active:true,currentWindow:true}).then(tabs=>{
- try{if(tabs[0]?.url?.startsWith("http"))current=CaseClosedDomain.normalize(tabs[0].url);}catch{}
+ try{if(tabs[0]?.url?.startsWith("http")){current=CaseClosedDomain.normalize(tabs[0].url);currentTabId=tabs[0].id;}}catch{}
  $("#current").textContent=current||"No ordinary website selected.";$("#block-current").disabled=!current;
 }).catch(()=>{$("#current").textContent="Cannot read current tab.";$("#block-current").disabled=true;});
 $("#block-current").addEventListener("click",async()=>{
  if(!current||!confirm("Block "+current+" on future visits?"))return;
  try{await query("ADD",{domain:current});feedback.textContent=current+" blacklisted.";await render();}
  catch(e){feedback.textContent=e.message;}
+});
+document.getElementById("inspect-trackers").addEventListener("click",async()=>{
+ const target=document.getElementById("tracker-results");target.replaceChildren();
+ if(!Number.isInteger(currentTabId)){target.textContent="Open a normal website tab to inspect its page elements.";return;}
+ try{
+  const result=await chrome.tabs.sendMessage(currentTabId,{type:"INSPECT_TRACKER_PAGE",showMascot:true});
+  if(!result?.ok)throw Error(result?.error||"The page did not respond.");
+  if(!result.observed.length){
+   target.textContent="No references to the five included tracker domains were found in page elements. That does not mean this website performs no tracking.";
+   return;
+  }
+  const intro=document.createElement("p");intro.textContent="Found "+result.observed.length+" known tracker-domain reference(s) on this page:";target.append(intro);
+  const ul=document.createElement("ul");
+  for(const item of result.observed){
+   const li=document.createElement("li");
+   li.textContent=item.name+" ("+item.domain+"): "+item.reason;
+   ul.append(li);
+  }
+  target.append(ul);
+ }catch(e){target.textContent="Could not inspect this page. Refresh the tab and try again. "+e.message;}
 });
 render();
