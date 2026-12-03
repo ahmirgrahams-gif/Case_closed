@@ -1,5 +1,15 @@
 # Case Closed AI — Update Log
 
+## v0.6.0 — December 3, 2026 (beta review)
+- Case Closed Shield now consumes Chrome/Edge download safety signals, warns about executable downloads, and tracks the specific file name, website hostname, origin of the warning, and why it requires review.
+- Added an opt-in toggle to attempt to cancel browser-classified dangerous downloads and downloads from a user-blacklisted domain. No automatic deletion of previously downloaded files.
+- Added a bottom-right animated mascot in browser pages for download warnings, a local findings history, and a clear-all action.
+- Added a Windows file review vault for explicitly chosen ordinary files in Downloads, Desktop or Documents (128 MiB maximum per file), including SHA-256 verification and user-confirmed restoration without overwriting an existing file. This is not hardened antivirus quarantine.
+- Added Windows Authenticode signature information and exact Defender file path matching to improve explanation accuracy.
+- Added original-symptom verification checklists and follow-up OS-health checks for cases with measured findings; a health snapshot is not proof of a repair.
+- Added tests for download warnings, quarantine policy, file evidence interpretation and verification UI behavior.
+- Still missing: independent malware signatures/heuristic engine; hardened real-time file scanner, signed kernel integration, autonomous classification; production quarantine testing; security/privacy audits; vetted extension store listing; trusted publisher signing; a published live website until GitHub Pages is enabled.
+
 ## v0.5.0 — December 3, 2026
 
 - Replaced customer API-key intake with a no-key, offline, **symptom-first** troubleshooting flow.
