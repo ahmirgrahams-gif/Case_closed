@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'desktop/**', 'package.json', 'test/**', '.github/workflows/validate.yml']
+    paths: ['index.html', 'desktop/**', 'package.json', 'test/**', 'test-ui/**', 'playwright.config.cjs', '.github/workflows/validate.yml']
 permissions:
   contents: read
 jobs:
@@ -30,3 +30,9 @@ jobs:
           NODE
       - name: Verify Electron launcher syntax
         run: node --check desktop/main.cjs
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test clickable app routes and native bridge
+        run: npm run test:ui
