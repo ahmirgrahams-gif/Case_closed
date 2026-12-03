@@ -168,8 +168,14 @@ function createMainWindow(){
       nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,
       preload:path.join(__dirname,"preload.cjs")
     }};
+  if(process.platform==="win32"){
+    options.titleBarStyle="hidden";
+    options.titleBarOverlay={color:"#17191e",symbolColor:"#efe7dc",height:44};
+  }
   if(validIcon())options.icon=validIcon();
   mainWindow=new BrowserWindow(options);
+  mainWindow.setMenuBarVisibility(false);
+  mainWindow.autoHideMenuBar=true;
   mainWindow.webContents.setWindowOpenHandler(()=>({action:"deny"}));
   mainWindow.webContents.on("will-navigate",event=>event.preventDefault());
   mainWindow.on("close",event=>{
@@ -216,6 +222,8 @@ if(single)app.on("second-instance",()=>openMain());
 app.on("before-quit",()=>{quitting=true;monitor?.stop();});
 app.whenReady().then(async()=>{
   if(!single)return;
+  // Remove Electron\'s default File / Edit / View / Window / Help application menu.
+  Menu.setApplicationMenu(null);
   app.setAppUserModelId("ai.caseclosed.desktop");
   await loadSettings();
   monitor=createMonitor({
