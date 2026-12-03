@@ -2,6 +2,15 @@
 const {contextBridge,ipcRenderer}=require("electron");
 contextBridge.exposeInMainWorld("caseClosedDevice",Object.freeze({
   capabilities:()=>ipcRenderer.invoke("caseclosed:capabilities"),
+  localStatus:()=>ipcRenderer.invoke("caseclosed:ollama-status"),
+  localInvestigate:payload=>ipcRenderer.invoke("caseclosed:ollama-investigate",payload),
+  localPull:model=>ipcRenderer.invoke("caseclosed:ollama-pull",model),
+  openOllamaDownload:()=>ipcRenderer.invoke("caseclosed:ollama-install-help"),
+  onLocalProgress:callback=>{
+    const handler=(_event,data)=>callback(data);
+    ipcRenderer.on("caseclosed:ollama-progress",handler);
+    return ()=>ipcRenderer.removeListener("caseclosed:ollama-progress",handler);
+  },
   cloudStatus:()=>ipcRenderer.invoke("caseclosed:cloud-status"),
   cloudInvestigate:payload=>ipcRenderer.invoke("caseclosed:cloud-investigate",payload),
   scan:options=>ipcRenderer.invoke("caseclosed:scan",{internet:options?.internet===true}),
