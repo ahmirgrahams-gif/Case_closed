@@ -1,0 +1,32 @@
+name: Package Case Closed AI Website
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site-package.yml']
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify website
+        run: |
+          node - <<'NODE'
+          const fs=require("node:fs");
+          const s=fs.readFileSync("site/index.html","utf8");
+          for (const text of ["Case Closed AI","Case Closed Shield","Download for Windows","Case Closed AI for Windows"]) {
+            if (!s.includes(text)) throw Error("Missing website content: "+text);
+          }
+          console.log("Website content verified.");
+          NODE
+      - name: Package website
+        run: |
+          cd site
+          zip -qr ../CaseClosedAI-Website-v0.5.0.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CaseClosedAI-Website-v0.5.0
+          path: CaseClosedAI-Website-v0.5.0.zip
+          if-no-files-found: error
