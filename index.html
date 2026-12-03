@@ -111,6 +111,7 @@ function renderScan(){
 
 
 let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false;
+let caseScanBusy=false,caseScanError="",caseScanAt=null;
 let verifiedChecks=[],repeatScan=null,repeatScanning=false;
 let liveState=null,liveBusy=false,liveResult=null,liveError="",liveAnswers=[];
 let localState=null,localBusy=false,localPullBusy=false,localProgress="",localError="";
@@ -148,7 +149,7 @@ function smartAnswer(questionId,value){
   }catch(e){offlineError=e.message||"Could not save your answer.";}
   renderSmart();
 }
-function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
+function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";caseScanAt=null;caseScanError="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
 
 async function smartLocalStatus(){
   if(!window.caseClosedDevice?.localStatus)return;
@@ -248,6 +249,17 @@ function renderSmart(){
     screen+='<section class="panel"><label for="smart-report"><b>Tell the investigator what is happening</b></label>'+
       '<textarea id="smart-report" class="field" maxlength="1400" placeholder="Example: My Wi-Fi disconnects every 10 minutes, but my phone is fine."></textarea>'+
       '<p class="small">Include when it started, what is affected, and any exact error text. Do not enter passwords or personal secrets.</p>'+
+      '<section class="panel" style="margin:13px 0"><div class="topline"><div><span class="tag">OPTIONAL · VERIFIED DEVICE CLUES</span><h3>Attach real device evidence</h3></div></div>'+
+      '<p class="small">Run a read-only check of CPU, memory, storage and available Windows Security settings. No files are changed. Scanning is not a malware verdict.</p>'+
+      (window.caseClosedDevice?.scan?
+        '<button class="btn secondary" id="smart-evidence-scan" '+(caseScanBusy?'disabled':'')+'>'+(caseScanBusy?'Gathering local evidence…':'Scan and attach findings')+'</button>':
+        '<p class="small">Device measurements require the installed Windows app.</p>')+
+      (caseScanAt?'<p class="small">Last check: '+html(new Date(caseScanAt).toLocaleString())+'</p>':'')+
+      (smartEvidence.length?'<div class="cards" style="margin-top:13px">'+smartEvidence.map(x=>
+        '<article class="card"><div class="topline"><span class="tag">'+html(x.source||"OS")+'</span><span class="status">'+html(evidenceStatus(x.status))+'</span></div><b>'+html(x.title)+'</b><p>'+html(x.summary||"")+'</p><p class="small">'+html(x.evidence||"Measured on this device")+'</p></article>').join('')+'</div>':'')+
+      (caseScanError?'<p role="alert" style="color:#e6a08b">'+html(caseScanError)+'</p>':'')+
+      '</section>'+
+
       '<div class="panel" style="margin:14px 0"><h3>Local Qwen3.5 · Ollama</h3>'+
       '<p class="small">Your typed problem and attached scan findings stay on this computer when you use local AI. Ollama must be installed and running.</p>'+
       '<p class="small" role="status">'+offlineEscape(localState?.message||"Checking your local Ollama connection…")+'</p>'+
@@ -275,7 +287,8 @@ function renderSmart(){
   }else{
     screen+='<section class="panel"><div class="topline"><div><span class="tag">YOUR ISSUE · '+offlineEscape(offlineSession.profile.name)+'</span>'+
       '<p style="color:#f1e8df">'+offlineEscape(offlineSession.symptom)+'</p></div><button class="btn secondary" id="smart-restart">New issue</button></div>'+
-      (offlineSession.evidence.length?'<p class="small">Attached observations: '+offlineSession.evidence.map(x=>offlineEscape(x.title+" ("+x.source+")")).join(" · ")+'</p>':'')+
+      (offlineSession.evidence.length?'<div class="panel"><h3>Actual measurements attached to this case</h3><p class="small">Measured OS readings—not a confirmed cause. Review status and source before acting.</p>'+
+         offlineSession.evidence.map(x=>'<div style="margin:10px 0"><span class="tag">'+offlineEscape(x.source||"OS")+'</span> <b>'+offlineEscape(x.title)+'</b> · '+offlineEscape(evidenceStatus(x.status))+'<p class="small">'+offlineEscape(x.summary||"No result")+'</p></div>').join('')+'</div>':'')+
       '</section>';
     const question=offline.nextQuestion(offlineSession);
     if(offlineStage==="questions"&&question){
@@ -365,6 +378,21 @@ function renderSmart(){
     const value=liveResult?.options[Number(btn.dataset.cloudAnswer)];
     if(value){if(liveResult?.mode==="local")smartUseLocal(value);else smartUseCloud(value);}
   });
+  const attachScan=document.getElementById("smart-evidence-scan");
+  if(attachScan)attachScan.onclick=async()=>{
+    if(caseScanBusy)return;
+    const typed=document.getElementById("smart-report");
+    if(typed)smartReport=typed.value;
+    caseScanBusy=true;caseScanError="";renderSmart();
+    try{
+      const result=await window.caseClosedDevice.scan({internet:false});
+      if(!result||!Array.isArray(result.checks))throw Error("The Windows health check returned no valid measurements.");
+      deviceScan=result;caseScanAt=result.scannedAt||new Date().toISOString();
+      smartEvidence=result.checks.filter(x=>x&&typeof x.title==="string"&&typeof x.source==="string").slice(0,8);
+      if(!smartEvidence.length)caseScanError="No supported measurements were available. You can still type your issue.";
+    }catch(e){caseScanError="Device check failed: "+(e.message||"unknown error");}
+    finally{caseScanBusy=false;renderSmart();}
+  };
   const begin=document.getElementById("smart-begin");
   if(begin)begin.onclick=smartStart;
   if(input){
