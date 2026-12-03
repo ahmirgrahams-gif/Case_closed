@@ -18,6 +18,20 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - name: Configure publisher-hosted AI endpoint (public URL only)
+        shell: pwsh
+        env:
+          CASE_CLOSED_AI_URL: ${{ vars.CASE_CLOSED_AI_URL }}
+        run: |
+          $uriText = $env:CASE_CLOSED_AI_URL
+          if (-not [string]::IsNullOrWhiteSpace($uriText)) {
+            $uri = [Uri]$uriText
+            if ($uri.Scheme -ne 'https' -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or $uri.AbsolutePath -ne '/') {
+              throw 'CASE_CLOSED_AI_URL must be an HTTPS origin only, without user info, path, query or fragment.'
+            }
+            @{ url = $uri.GetLeftPart([System.UriPartial]::Authority) } | ConvertTo-Json | Set-Content desktop/service-url.json -Encoding utf8
+          }
+          else { Write-Host 'No publisher AI service URL configured: building with honest offline fallback.' }
       - run: npm test
       - run: npx playwright install chromium
       - run: npm run test:ui
