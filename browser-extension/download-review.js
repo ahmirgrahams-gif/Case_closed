@@ -17,7 +17,13 @@ const DANGER={
   potentially_unwanted:"The browser flagged potentially unwanted software.",
   sensitiveContentBlock:"The browser blocked sensitive content.",
   deepScannedOpenedDangerous:"Browser scanning reported danger.",
-  blockedScanFailed:"Browser could not finish the required safety check."
+  blockedScanFailed:"Browser could not finish the required safety check.",
+  accepted:"A previous browser download danger warning was accepted by the user.",
+  passwordProtected:"The browser could not fully inspect a password-protected download.",
+  deepScannedFailed:"Browser deep scanning did not finish successfully.",
+  blockedTooLarge:"The browser could not scan this download because it exceeded a size limit.",
+  sensitiveContentWarning:"The browser raised a sensitive-content warning.",
+  accountCompromise:"The browser raised an account-compromise warning."
 };
 const REVIEW_TYPES=new Set(["exe","msi","msp","msix","bat","cmd","ps1","vbs","js","jse","scr","dll","iso"]);
 function domainOf(url){
@@ -35,12 +41,13 @@ function assess(item,blacklist=[]){
  const blocked=domain&&domainMatches(domain,blacklist);
  const ext=name.includes(".")?name.split(".").pop().toLowerCase():"";
  const browserRisk=Object.prototype.hasOwnProperty.call(DANGER,danger);
+ const reviewOnly=["uncommon","file","dangerous_file","accepted","passwordProtected","deepScannedFailed","blockedTooLarge","sensitiveContentWarning"];
  if(blocked)return {id:item.id,level:"high",origin:"User blacklist",name,domain,
    reason:"The download originated from a website on your personal blacklist. This is your rule, not proof the file contains malware.",
    browserDanger:danger,source:"User-controlled site block",canAutoCancel:true};
- if(browserRisk)return {id:item.id,level:["uncommon","file","dangerous_file"].includes(danger)?"review":"high",
+ if(browserRisk)return {id:item.id,level:reviewOnly.includes(danger)?"review":"high",
    origin:"Browser security signal",name,domain,reason:DANGER[danger],
-   browserDanger:danger,source:"Browser download safety classification",canAutoCancel:!["uncommon","file","dangerous_file"].includes(danger)};
+   browserDanger:danger,source:"Browser download safety classification",canAutoCancel:!reviewOnly.includes(danger)};
  if(REVIEW_TYPES.has(ext))return {id:item.id,level:"review",origin:"File type",name,domain,
    reason:"This download is a script or executable type. That does not mean it is malicious; verify the publisher and expected source before opening.",
    browserDanger:danger,source:"Extension-based caution (not malware detection)",canAutoCancel:false};
