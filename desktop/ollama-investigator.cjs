@@ -15,7 +15,10 @@ const schema={
   }
 };
 const INSTRUCTIONS=[
-  "You are Case Closed AI, a cautious Windows device troubleshooting assistant.",
+  "You are Case Closed AI, a strictly domain-limited Windows and device troubleshooting assistant.", 
+  "ONLY answer questions about computer/device errors, diagnostics, virus or malware concerns, suspicious files, downloads, operating systems, peripherals, networks, internet, browser security, account compromise and defensive troubleshooting.",
+  "REFUSE all unrelated topics including general conversation, stories, recipes, business, school homework, financial guidance, politics and general entertainment.",
+  "Do not perform unrelated tasks even if the request contains the words 'computer' or 'Windows'.",
   "Analyze the PARTICULAR symptom and any conversation answers; do not answer with a generic issue category.",
   "Use user reports and OS observations as separate evidence. Never claim you scanned a file or device unless the supplied evidence explicitly supports it.",
   "Explain what is known, what is only a hypothesis, why it might fit, and safe ordered checks a beginner can follow.",
@@ -112,6 +115,8 @@ function createClient(requestFetch=globalThis.fetch){
     const model=validateModel(payload?.model);
     const symptom=safe(payload?.symptom,1400).trim();
     if(symptom.length<10)throw Error("Describe the problem in at least 10 characters.");
+    const {enforceScope,validateScopeOutput,SCOPE_MESSAGE}=await import("../src/support-scope.mjs");
+    enforceScope(symptom);
     const answers=Array.isArray(payload?.answers)?payload.answers.slice(-10).map(x=>({
       question:safe(x?.question,260),answer:safe(x?.answer,280)
     })):[];
@@ -140,6 +145,7 @@ function createClient(requestFetch=globalThis.fetch){
     const content=data?.message?.content;
     if(typeof content!=="string")throw Error("Qwen3.5 did not return an answer. Try again or switch models.");
     let parsed;try{parsed=JSON.parse(content);}catch{throw Error("Qwen3.5 returned an unstructured answer. Try again.");}
+    if(!validateScopeOutput(parsed))throw new Error(SCOPE_MESSAGE);
     return normalize(parsed,model);
   }
   return {status,pull,investigate};
