@@ -1,80 +1,93 @@
-# Case Closed AI — Investigate. Explain. Protect.
+# Case Closed AI
 
-Case Closed AI is an **early Windows troubleshooting and privacy product**, with a desktop investigation desk, an experimental browser companion (**Case Closed Shield**), and a product website.
+**Don't guess. Investigate.** A Windows diagnostic and troubleshooting app with a detective-themed evidence board, background alerts, and a companion browser extension in development. The product is a prototype—not a replacement for Microsoft Defender or other dedicated anti-malware products.
 
-**Status: v0.5.0 public review build; not a certified antivirus product. Keep Microsoft Defender enabled.**
+## What's in v0.5.0
 
-## Get the Windows app
+### Windows desktop app
+- **Describe your problem freely**. No category selection, developer account, customer API key, or remote AI service is required for the basic guided investigation.
+- **Suggested starters**: Wi-Fi disconnecting, slow computer, suspicious file, crashing application, printer, no internet, and startup/power problems.
+- **Adaptive offline follow-up questions**. The questions change in response to the symptom and answers, then show a likely direction, the reasons, safe checks, and ways to retest the original symptom. This is **curated rule-based troubleshooting**, not generative AI, and not an independently verified diagnosis.
+- **Native OS health checks**: CPU activity, memory, disk, firewall, Microsoft Defender status, and optional network checks. The case UI keeps real OS findings distinct from user-reported symptoms and guesses.
+- **Security review**: read Windows Security/Defender detection history when accessible, request a built-in Defender Quick Scan with user approval, inspect a user-selected file, and optionally move an ordinary non-protected file to the Recycle Bin after explicit approval.
+- **Background monitoring**: approximate 15-minute local checks while Case Closed AI is running in the system tray; new review findings can trigger an animated walking file-detective popup and Windows notification.
+- **Brand**: branded Windows setup app, desktop/Start menu shortcuts, dark title bar, cinematic startup animation, evidence board, local casebook, and release notes.
 
-1. Open [Windows build workflow](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml).
-2. Select the **latest successful** run.
-3. Download the `CaseClosedAI-Windows-review-unsigned` artifact and extract it.
-4. Run `CaseClosedAI-0.5.0-Setup.exe`, if present in that build.
-5. Use desktop or Start menu shortcuts. The startup case-folder animation remains unchanged.
+The app does not independently scan files for malware signatures, intercept all downloads, offer kernel-level protection, perform automatic virus removal, or replace Windows Defender. **Keep Windows Defender enabled.**
 
-The installer is unsigned, so Windows SmartScreen may show an unknown-publisher warning. Do not disable security protections. We have not yet independently tested all installed Windows behaviors on a customer device.
+### Case Closed Shield — browser add-on (unpacked developer preview)
 
-## Desktop investigations: no API key
+Source: [browser-extension/](browser-extension/)
 
-Choose **Open a case**. Type any symptom in your own words, or choose a suggested starting point. The app's built-in **offline rule-based** investigator chooses a question path using detected phrases and your subsequent answers. It then shows:
+Features:
+- A small **published set of five third-party tracking endpoints** blocked using Chrome/Edge declarative request rules, with on/off control.
+- A **personal blacklist**: you can add a domain or block the current site. Matching top-level browser navigation redirects to the local Case Closed Shield warning page.
+- The **walking case-file mascot** appears in the extension popup and blocked-site page.
+- **Close tab** or **Go back** is offered on the blocked page, but tabs are not closed automatically.
+- The blacklist is stored locally using browser extension storage. No browsing-history uploading or remote threat intelligence is currently implemented.
 
-- What you reported and any OS measurements explicitly attached
-- A **tentative**, specific explanation of likely causes and why that possibility was selected
-- Clear, reversible suggested checks, with no automatic configuration changes
-- How to reproduce and verify the original problem
-- A user-confirmed casebook entry, marked unresolved if the problem persists
+Because the optional blacklist redirects navigations on user-selected sites, the extension requests **website host permissions** for HTTP and HTTPS sites. Review these permissions before installation.
 
-It **does not** use a live LLM, nor does it understand arbitrary symptoms as broadly as a hosted model. Unrecognized issues follow a general diagnostic path; no fabricated certainty or device readings.
+#### Load Shield in Chrome or Edge
+1. Download the **Case Closed Shield unpacked** ZIP from [the extension workflow's latest successful run](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/shield.yml).
+2. Extract the inner ZIP into a new folder. Its root must contain `manifest.json`.
+3. In Chrome, open `chrome://extensions`; in Edge, open `edge://extensions`.
+4. Enable **Developer mode**, select **Load unpacked**, and select the extracted extension folder.
+5. Click the Shield toolbar icon to toggle tracker rules or manage your own blacklist.
 
-### Existing Windows protection integrations
+This is an **unpublished developer build**. It is not independently confirmed to catch phishing, dangerous downloads, or malware, and should not be described as antivirus protection. The five domains are not a comprehensive tracker list.
 
-The desktop app can read CPU, RAM, storage, firewall and Defender state; request a user-approved Microsoft Defender Quick Scan; inspect historical detections where permitted; and let you review a selected file's metadata and SHA-256. It does not contain a replacement malware detection engine.
+### Product website
+The independent product website lives in [site/index.html](site/index.html). It contains an animated mascot, a clear explanation of real versus planned protection, Windows installer and Shield project links, and a version timeline.
 
-A selected ordinary file outside protected system paths can be moved to the **Recycle Bin only after a native confirmation dialog**. No automatic deletion. The background monitor periodically checks basic device conditions while the tray app is running and can display the animated walking file-character alert for new findings.
-
-## Case Closed Shield browser companion
-
-**Preview feature. Not yet in any browser store.** The initial extension uses browser-supported declarative network rules. The included rules block requests to **five specific third-party tracker domains**; the user can turn them off. Users can also blacklist their own website domains and see an explanatory warning instead of navigating to those domains.
-
-**It does not yet detect unknown malicious websites, scan downloaded executables, inspect page content with AI, or verify tracker coverage at production scale.** It never claims a personally blocked domain is malware.
-
-### Developer installation for Chrome or Edge
-
-1. Download the `CaseClosedShield-extension-v0.5.0` ZIP artifact from a successful [Windows build run](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), and extract it.
-2. Extract the inner extension ZIP if present, until you have a directory containing `manifest.json`.
-3. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
-4. Enable **Developer mode** for local testing, then select **Load unpacked** and choose the `browser-extension` directory.
-5. Open the Shield popup to review tracker controls, the blacklist, and the character mascot.
-
-This is a developer preview, not an endorsed extension-store release. Review its source and permissions before installing.
-
-## Website
-
-Website source: [docs/index.html](docs/index.html). Once GitHub Pages is configured to use the repository's **GitHub Actions** deployment workflow, the site target is:
+The website is deployed by [Deploy Case Closed AI Demo](.github/workflows/pages.yml), which publishes `site/` to GitHub Pages. The repository owner must enable **Settings → Pages → Build and deployment → GitHub Actions** for the initial deployment. After a successful deployment the expected address is:
 
 https://ahmirgrahams-gif.github.io/Case_closed/
 
-If Pages is not enabled in Settings → Pages, the workflow may fail and this link will not yet be live. The website displays a review release, gives links to GitHub Actions artifacts, shows the file mascot and an animated investigation board, and points to this release history.
+If deployment has not succeeded, the repository source exists but the public website may not yet be live.
 
-## Build locally
+## Windows download
 
-Node.js 22 is used in the CI workflow:
+Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.5.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
+
+This is an **unsigned installer**. Windows SmartScreen may warn because the publisher has not been verified. We will need properly obtained release code-signing credentials and distribution reputation to reduce such warnings responsibly. Never disable antivirus to install the app.
+
+## Developer workflow
 
 ```bash
 npm install
 npm test
+npx playwright install chromium
 npm run test:ui
 npm start
 ```
 
-`npm run test:ui` requires Playwright Chromium (`npx playwright install chromium`). Windows installer build: `npm run build:win`.
+Build Windows installer on Windows (or through GitHub Actions):
 
-The source is split between `src/offline-investigator.js` (no-key case rules), `desktop/` (privileged OS integration), `browser-extension/` (privacy companion), `docs/` (website), and `test/` / `test-ui/`.
+```bash
+npm run build:win
+```
 
-## Safety and privacy
+Project layout:
 
-Case notes live in local app storage. Do not enter passwords or sensitive data. The browser shield uses local rules and a local blacklist rather than sending browsing history to an app server. The desktop's optional internet connectivity test contacts the disclosed example and Microsoft endpoints only when selected.
+- `index.html`: desktop review UI, casebook, animated board.
+- `src/offline-investigator.js`: explicit symptom classification, conditional follow-up questions, evidence-aware explanations.
+- `desktop/`: Electron main/preload, native diagnostics, Defender integration, file review, tray monitor, mascot and unchanged opening splash.
+- `browser-extension/`: Manifest V3 companion extension, tracker rules, blacklist and warning page.
+- `site/`: product website.
+- `test/`, `test-ui/`: regression/unit/UI tests.
+- `CHANGELOG.md`: full update log.
+- `.github/workflows/`: Windows installer, website deployment, extension packaging, CI checks.
 
-**Never disable Microsoft Defender** to run Case Closed AI. Windows-level real-time antivirus replacement requires separate system engineering, security testing, code signing and independent detection benchmarking. This prototype does not claim parity with Defender.
+## Security boundaries
 
-See [CHANGELOG.md](CHANGELOG.md) for exact release notes and technical limitations.
+- Windows Defender remains the malware scanner. Case Closed AI reads its findings and can request an official Defender Quick Scan, but does **not** independently certify files or systems as clean.
+- Background checks run only while the installed app process runs. Leaving the main window open is unnecessary while its tray process remains active; **Quit** stops it.
+- No permanent automatic file deletion. Removal requires choosing and reviewing a file, then confirming a move to Recycle Bin; protected system/program locations are blocked.
+- Symptom descriptions and case history can contain personal information, and are saved in local browser/app storage **without encryption**. Don't include credentials or sensitive data.
+- The earlier developer API-key integration remains in `desktop/investigator.cjs` as unused internal prototype code. v0.5's user-facing basic investigation does not depend on it.
+- Chrome/Edge extension host access is broad to support redirect rules; it must undergo independent review before any public-store release.
+
+## Release notes
+
+See [CHANGELOG.md](CHANGELOG.md).
