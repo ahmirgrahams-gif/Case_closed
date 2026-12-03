@@ -16,5 +16,5 @@ function makeRule(domain,id){
  if(!Number.isInteger(id)||id<1000||id>999999)throw new Error("Invalid rule ID.");
  return {id,priority:2,action:{type:"redirect",redirect:{extensionPath:"/blocked.html"}},condition:{urlFilter:"||"+d+"^",resourceTypes:["main_frame"]}};
 }
-return {normalizeDomain,makeRule};
+return {normalizeDomain,makeRule,normalize:normalizeDomain,rule:makeRule};
 });
