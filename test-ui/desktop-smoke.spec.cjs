@@ -90,7 +90,7 @@ test("review vault requires explicit action and supports restore",async ({page})
   await page.locator('#file-inspect').click();
   await page.locator('#file-hold').click();
   await expect(page.getByText('File held for review.')).toBeVisible();
-  await expect(page.getByText('HELD FILE')).toBeVisible();
+  await expect(page.locator('.tag').filter({hasText:'HELD FILE'})).toBeVisible();
   await page.locator('[data-restore-id]').click();
   await expect(page.getByText('File restored.')).toBeVisible();
 });
