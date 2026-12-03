@@ -203,7 +203,7 @@ function renderSmart(){
   if(notfixed)notfixed.onclick=()=>smartSave("Still open · needs further investigation");
 }
 
-let alertState=null,alertError="",alertLoading=false,inspectedFile=null,fileMessage="";
+let alertState=null,alertError="",alertLoading=false,inspectedFile=null,fileMessage="",heldFiles=null,heldBusy=false;
 function renderUpdates(){
   const entries=[
     {version:"0.5.0",date:"December 3, 2026",items:[
@@ -271,13 +271,39 @@ function renderAlerts(){
         '<p class="small">SHA-256: '+html(inspectedFile.sha256||'Not hashed (over size limit)')+'</p>'+
         '<p><b>Why it was flagged for review:</b></p><ul class="steps">'+inspectedFile.reasons.map(x=>'<li>'+html(x)+'</li>').join('')+'</ul>'+
         '<p class="small">Classification: '+html(inspectedFile.classification)+'</p>'+
-        '<button class="btn" id="file-recycle" '+(!inspectedFile.canRecycle?'disabled':'')+'>Move selected file to Recycle Bin (confirm first)</button>'+
+        '<div class="actions"><button class="btn secondary" id="file-hold" '+(!inspectedFile.canRecycle?'disabled':'')+'>Hold in review vault</button><button class="btn" id="file-recycle" '+(!inspectedFile.canRecycle?'disabled':'')+'>Move to Recycle Bin</button></div>'+
         '<p class="small">This is a reversible user action, not permanent deletion or an automatic malware decision. Protected system locations cannot be removed here.</p></div>':'')+
       (fileMessage?'<p role="status">'+html(fileMessage)+'</p>':'')+
+      '</section>':'')+
+    (native?'<section class="panel"><h2>Review vault · Restore held files</h2><p>Files you explicitly put on hold from Downloads, Desktop or Documents appear here. This is not a certified malware quarantine. Restore only if you trust the file.</p>'+
+      (heldFiles?.length?heldFiles.map(x=>'<div class="card"><div class="topline"><span class="tag">HELD FILE · USER REQUESTED</span><button class="btn secondary" data-restore-id="'+html(x.id)+'">Restore (confirm)</button></div><h3>'+html(x.name)+'</h3><p class="small">'+html(x.originalPath)+'</p><p class="small">Held: '+html(x.heldAt||'Unknown')+' · SHA-256: '+html(x.sha256||'Unavailable')+'</p></div>').join(''):'<p class="small">No files are being held in the review vault.</p>')+
       '</section>':'')+
     '<div class="footer">NO AUTO-DELETION · USER APPROVAL REQUIRED · PROTECTED FILES BLOCKED · QUIT FROM TRAY TO STOP THE APP</div>';
   if(!native)return;
   if(!settings&&!alertLoading){alertLoading=true;window.caseClosedDevice.monitorStatus().then(data=>{alertState=data;alertError='';}).catch(e=>{alertError=e.message||'Could not load alert status.';}).finally(()=>{alertLoading=false;renderAlerts();});return;}
+  if(heldFiles===null&&!heldBusy&&typeof window.caseClosedDevice.listHeldFiles==="function"){
+    heldBusy=true;
+    window.caseClosedDevice.listHeldFiles().then(items=>{heldFiles=Array.isArray(items)?items:[];})
+      .catch(e=>{fileMessage="Review vault unavailable: "+(e.message||"unknown error");heldFiles=[];})
+      .finally(()=>{heldBusy=false;if(route==="alerts")renderAlerts();});
+  }
+  document.querySelectorAll("[data-restore-id]").forEach(button=>button.onclick=async()=>{
+    try{
+      const result=await window.caseClosedDevice.restoreHeldFile(button.dataset.restoreId);
+      fileMessage=result.restored?result.message:"No file was restored.";
+      heldFiles=await window.caseClosedDevice.listHeldFiles();
+    }catch(e){fileMessage="Restore failed: "+(e.message||"unknown error");}
+    renderAlerts();
+  });
+  const hold=document.getElementById("file-hold");
+  if(hold)hold.onclick=async()=>{
+    try{
+      const result=await window.caseClosedDevice.holdFile();
+      if(result.moved){inspectedFile=null;fileMessage=result.message;heldFiles=await window.caseClosedDevice.listHeldFiles();}
+      else{fileMessage="No file was moved.";}
+    }catch(e){fileMessage="Review vault: "+(e.message||"unknown error");}
+    renderAlerts();
+  };
   const save=document.getElementById("alert-save");
   if(save)save.onclick=async()=>{
     alertLoading=true;
