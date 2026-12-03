@@ -1,6 +1,6 @@
 {
   "name": "case-closed-ai",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Case Closed AI detective desktop app with background monitoring, file review, alerts and AI investigations",
   "main": "desktop/main.cjs",
@@ -8,12 +8,14 @@
     "start": "electron .",
     "build:win": "npm run icons && electron-builder --win nsis --x64 --publish never",
     "test": "node --test test/*.test.cjs",
-    "icons": "node scripts/generate-icon.cjs"
+    "icons": "node scripts/generate-icon.cjs",
+    "test:ui": "playwright test"
   },
   "devDependencies": {
     "electron": "^33.4.0",
     "electron-builder": "^25.1.8",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "@playwright/test": "^1.55.0"
   },
   "build": {
     "appId": "ai.caseclosed.desktop",
