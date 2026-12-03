@@ -15,6 +15,14 @@
     {id:"power",title:"My computer won't start",text:"My computer won't turn on when I press the power button."}
   ];
   const definitions=[
+    {id:"update",name:"Windows Update",pattern:/\b(windows\s*update|update\s*(?:fail|stuck|error)|0x8007[0-9a-f]{4}|install(?:ation)?\s+error)\b/i,score:25},
+    {id:"bsod",name:"Windows stop or blue-screen error",pattern:/\b(blue\s*screen|bsod|stop\s*code|0x000000[0-9a-f]{2}|system_service_exception|critical_process_died)\b/i,score:26},
+    {id:"bluetooth",name:"Bluetooth connection",pattern:/\b(bluetooth|pair(?:ing|ed)?\s+(?:my\s+)?(?:headset|headphone|speaker|mouse))\b/i,score:25},
+    {id:"storage",name:"Storage space or drive",pattern:/\b(disk\s*full|low\s*(?:disk|storage)\s*space|drive\s*(?:missing|full|not detected)|hard\s*drive|ssd\s*(?:error|missing|not found))\b/i,score:24},
+    {id:"browser",name:"Browser or website",pattern:/\b(chrome|edge\s+browser|firefox|browser\s*(?:crash|slow|redirect|hijack)|websites?\s*(?:redirect|won.t load))\b/i,score:21},
+    {id:"battery",name:"Battery or charging",pattern:/\b(battery|not\s+charging|won.t\s+charge|charger\s*(?:not|isn.t)\s+working)\b/i,score:23},
+    {id:"usb",name:"USB or peripheral device",pattern:/\b(usb|flash\s*drive|external\s*drive|device\s+not\s+recognized|peripheral)\b/i,score:22},
+    {id:"camera",name:"Camera or webcam",pattern:/\b(webcam|camera\s*(?:not|won.t|doesn.t|isn.t)\s+working|camera\s+error)\b/i,score:23},
     {id:"wifi",name:"Intermittent Wi-Fi",pattern:/\b(wi[\s-]?fi|wireless|internet|network)\b/i,sub:/\b(disconnect|drop|intermit|cut(s)? out|keeps losing|every few minute)/i,score:12},
     {id:"security",name:"Unknown or suspicious file",pattern:/\b(suspicious|virus|malware|trojan|ransomware|infect|unknown file|unrecognized file|strange file|defender alert|don.t recognize|unsafe file|file.*worried)\b/i,score:10},
     {id:"printer",name:"Printer",pattern:/\b(print|printer|paper jam|ink cartridge)\b/i,score:9},
@@ -25,6 +33,33 @@
     {id:"internet",name:"Internet connection",pattern:/\b(internet|network|website|browser|dns|cannot connect|can't connect|no connection|offline)\b/i,score:6}
   ];
   const QUESTIONS={
+    update:[
+      {id:"update_stage",text:"What happens when Windows Update runs?",why:"Failure codes and the phase of installation help distinguish permissions, download, and restart issues.",choices:[["error","It fails and shows an error code"],["stuck","It gets stuck at a percentage"],["restart","It fails during restart or installation"]]},
+      {id:"update_scope",text:"Have you already tried the Windows Update troubleshooter?",why:"This keeps us from recommending the same first step repeatedly.",choices:[["yes","Yes, and it didn't fix it"],["no","No, not yet"],["unsure","I'm not sure"]]}
+    ],
+    bluetooth:[
+      {id:"bt_symptom",text:"What happens with the Bluetooth device?",why:"Disconnection and initial pairing failures have different causes.",choices:[["drop","It connects, then keeps dropping"],["pair","It will not pair at all"],["audio","It pairs but does not work correctly"]]},
+      {id:"bt_scope",text:"Does the same accessory work with another device?",why:"This helps identify whether the Windows adapter or the accessory is more likely involved.",choices:[["yes","Yes, it works on another device"],["no","No, it fails elsewhere too"],["unknown","I haven't tested"]]}
+    ],
+    bsod:[
+      {id:"stop_frequency",text:"When does the blue screen happen?",why:"Timing helps distinguish startup failures from a specific device driver or workload.",choices:[["startup","During startup"],["activity","While using a specific app or device"],["random","At unpredictable times"]]},
+      {id:"stop_code",text:"Have you written down the exact stop code?",why:"An exact stop code is a stronger clue than a general crash description.",choices:[["yes","Yes, I can add it below"],["no","No, I haven't captured it"],["unknown","It disappears too quickly"]]}
+    ],
+    storage:[
+      {id:"disk_scope",text:"Is the issue low free space or a drive that disappears?",why:"Storage capacity and drive-detection problems require different next steps.",choices:[["full","The drive is full"],["missing","The drive sometimes disappears"],["slow","The drive is unusually slow"]]}
+    ],
+    browser:[
+      {id:"browser_scope",text:"Is it happening in only one browser?",why:"This distinguishes browser settings and extensions from a wider network issue.",choices:[["one","One browser only"],["all","Multiple browsers"],["unknown","I haven't tried another browser"]]}
+    ],
+    battery:[
+      {id:"power_symptom",text:"Which battery or charging issue are you seeing?",why:"Rapid drain and charging failures need different checks.",choices:[["drain","Battery runs down too quickly"],["charge","The laptop will not charge"],["heat","It gets unusually hot"]]}
+    ],
+    usb:[
+      {id:"usb_scope",text:"Does the device work in another USB port or computer?",why:"This separates a likely port or driver issue from the peripheral itself.",choices:[["other","It works elsewhere"],["none","It fails everywhere"],["unknown","I haven't tested"]]}
+    ],
+    camera:[
+      {id:"camera_scope",text:"Is the camera unavailable in one app or all apps?",why:"App permissions are different from device or driver failures.",choices:[["one","Only one app"],["all","Every app"],["unknown","I don't know"]]}
+    ],
     wifi:[
       {id:"scope",text:"When your Wi-Fi drops, are other devices affected?",why:"This helps distinguish a device problem from a router or internet-service issue.",choices:[["all","Yes, other devices also disconnect"],["only","No, only this computer"],["unknown","I haven't checked"]]},
       {id:"networks",when:a=>a.scope==="only",text:"Does the computer disconnect on another Wi-Fi network too?",why:"A problem across networks makes a device or driver issue more plausible.",choices:[["all","Yes, on multiple networks"],["one","Only on my usual network"],["untested","I haven't tried"]]},
@@ -107,7 +142,47 @@
     const steps=[],verification=[];
     const add=(s,v)=>{steps.push(...s);verification.push(...v);};
     let summary="Based on what you reported, these are safe checks to try. A root cause is not yet confirmed.";
-    if(kind==="wifi"){
+    if(kind==="update"){
+      hypothesis.title="Windows Update needs a targeted check";
+      hypothesis.reason="A Windows update failure can involve servicing components, permissions, free space, or connectivity. An exact error code and failure phase help narrow it; none is confirmed yet.";
+      add(["Open Settings → Windows Update → Update history and note the failed update name and full error code.","Run Settings → System → Troubleshoot → Other troubleshooters → Windows Update if your Windows version offers it.","Check free space on your system drive and restart once if Windows indicates an update is pending.","If the same update fails again, record the exact code before following Microsoft's official troubleshooting guidance."],
+        ["Retry the same update; verify Windows Update reports successful installation and no repeat error."]);
+    }else if(kind==="bluetooth"){
+      hypothesis.title=a.bt_symptom==="drop"?"Bluetooth connection instability":"Possible Bluetooth device or adapter issue";
+      hypothesis.reason="The pairing behavior and whether the accessory works on another device determine which end of the connection needs attention.";
+      add(["Open Windows Settings → Bluetooth & devices and check that Bluetooth is enabled.","Charge the accessory and test it close to the computer to rule out battery or distance issues.","For a device that pairs but repeatedly disconnects, check Windows Update and the PC maker's official Bluetooth driver support.","If safe, remove that Bluetooth pairing in Windows and pair the accessory again."],
+        ["Use the accessory for longer than the usual failure interval and confirm it stays connected."]);
+    }else if(kind==="bsod"){
+      hypothesis.title="Windows stop error — investigate its exact code";
+      hypothesis.reason="A stop error can result from a driver, hardware, or system fault. The stop code and crash timing are necessary evidence; a single description cannot identify the cause.";
+      add(["Record the full stop code and any driver filename from the blue screen.","Open Windows Reliability Monitor to find the matching crash time and details.","Check Windows Update and the hardware manufacturer's official updates before changing drivers.","Back up important files before any extensive system repair; avoid deleting system files or disabling protections."],
+        ["Confirm the original operation no longer triggers a stop error over repeated attempts."]);
+    }else if(kind==="storage"){
+      hypothesis.title=a.disk_scope==="missing"?"Drive connection or detection problem":"Storage space or disk-health issue";
+      hypothesis.reason="A missing drive and a nearly full drive are different failure modes; Windows Disk Management and storage measurements can help distinguish them.";
+      add(["Open Settings → System → Storage and check which drive has low free space.","If the drive is missing, open Disk Management to see whether Windows detects it; do not initialize or format a drive containing important data.","Back up important documents before making significant storage changes.","Use Windows Storage recommendations; review anything proposed for deletion before acting."],
+        ["Recheck the original drive's availability and free space."]);
+    }else if(kind==="browser"){
+      hypothesis.title="Browser configuration, extension, or site issue";
+      hypothesis.reason="A problem limited to one browser can be related to that browser's settings or add-ons; multiple browsers failing may indicate a wider network or OS issue.";
+      add(["Test the same website in another trusted browser to isolate the problem.","Update the affected browser using its built-in update feature.","Review recently added browser extensions and site permissions; do not install unknown cleanup tools.","If pages redirect unexpectedly, review Chrome/Edge Safe Browsing warnings and Windows Security."],
+        ["Repeat the same website visit and confirm the problem no longer occurs."]);
+    }else if(kind==="battery"){
+      hypothesis.title=a.power_symptom==="charge"?"Possible charging or power-delivery issue":"Battery usage or health issue";
+      hypothesis.reason="Battery drain, overheating and charging failures have different causes; the reported symptom guides which checks to start with.";
+      add(["Check the power adapter and cable for visible damage; stop using damaged or overheating equipment.","Open Windows Settings → System → Power & battery to review battery usage and power mode.","Check for manufacturer-approved firmware and battery diagnostics.","If the battery is swollen or extremely hot, stop using the device and get professional service."],
+        ["Observe the same charging or discharge pattern after safe changes."]);
+    }else if(kind==="usb"){
+      hypothesis.title="USB port, driver or peripheral issue";
+      hypothesis.reason="A device working in another port or PC can help isolate the original connection path.";
+      add(["Safely eject storage devices before swapping ports.","Try a different direct USB port (not a hub), then compare on another trusted computer if appropriate.","Check Device Manager for error symbols and review official manufacturer driver support.","Do not format or initialize an unrecognized storage device containing important files."],
+        ["Reconnect the same accessory to the original port and confirm the error does not recur."]);
+    }else if(kind==="camera"){
+      hypothesis.title="Camera permissions or driver issue";
+      hypothesis.reason="A camera failing only in one application may indicate app access settings; a system-wide failure needs a device-level check.";
+      add(["Open Settings → Privacy & security → Camera and check access for the affected application.","Close other video-call applications that might be using the camera.","If the camera is missing across apps, inspect Device Manager and official manufacturer driver updates."],
+        ["Reopen the original application and verify the camera preview appears consistently."]);
+    }else     if(kind==="wifi"){
       if(a.scope==="all"){hypothesis.title="Shared router or internet-service issue";hypothesis.reason="Multiple devices reportedly lose access, making one computer's driver less likely.";add(["Check your router's internet indicator and your provider's outage page.","If safe for everyone using it, restart the router once and check its connection status."],["Use two devices for at least as long as a typical drop interval."]);}
       else if(a.scope==="only"&&a.networks==="all"){hypothesis.title="Possible computer Wi-Fi adapter or driver issue";hypothesis.reason="Only this computer is reportedly affected on multiple networks.";add(["Open Windows Settings → Network & internet and confirm the Wi-Fi adapter is enabled.","Look for Wi-Fi adapter or driver updates in Windows Update or the computer manufacturer's official support site."],["Stay connected on two different known-good networks longer than the usual disconnect interval."]);}
       else {hypothesis.title="Device-to-router Wi-Fi connection issue";hypothesis.reason="The reported symptoms do not yet separate network, signal, and device causes.";add(["Move near your router and test whether the drops stop.","Compare behavior on a second device and, if practical, another network."],["Retest the same Wi-Fi connection for longer than the usual disconnect interval."]);}
@@ -148,8 +223,13 @@
     if(linked.length){
       summary="This case includes "+linked.length+" real device-check result(s) marked for review. These may be relevant, but are not proof of the cause.";
     }
+    const code=(session.symptom.match(/\b0x[0-9a-f]{6,8}\b/i)||[])[0];
+    const contextClues=[];
+    if(code)contextClues.push("Exact Windows error code reported: "+code.toUpperCase()+".");
+    const supported=kind!=="general";
     return {summary,hypothesis,steps:steps.slice(0,5),verification:verification.slice(0,3),
-      verified:session.evidence.filter(e=>e.status==="attention"),source:"Offline symptom-guided rules",certainty:"Unconfirmed hypothesis"};
+      verified:session.evidence.filter(e=>e.status==="attention"),source:"Offline symptom-guided rules",
+      supported,contextClues,certainty:"Unconfirmed hypothesis"};
   }
   const qView=q=>q?{id:q.id,text:q.text,why:q.why,choices:q.choices.map(([value,label])=>({value,label}))}:null;
   return {starters,detect,createSession,nextQuestion:session=>qView(nextQuestion(session)),answer,explain};
