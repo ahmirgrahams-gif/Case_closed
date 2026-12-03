@@ -166,7 +166,7 @@ async function smartPullLocal(){
   }catch(e){localError="Model download failed: "+(e?.message||"Unknown error");}
   finally{localPullBusy=false;renderSmart();}
 }
-async async function smartUseLocal(answer){
+async function smartUseLocal(answer){
   if(localBusy)return;
   if(!window.caseClosedDevice?.localInvestigate){
     localError="Local AI requires the installed Windows application.";
@@ -195,7 +195,7 @@ async async function smartUseLocal(answer){
       " Offline guidance remains available.";
   }finally{localBusy=false;renderSmart();}
 }
-async async function smartUseCloud(answer){
+async function smartUseCloud(answer){
   if(liveBusy)return;
   const input=document.getElementById("smart-report");
   if(!offlineSession){
