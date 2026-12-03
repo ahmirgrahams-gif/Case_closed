@@ -4,6 +4,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const fsAsync=require("node:fs/promises");
 const diagnostics=require("./diagnostics.cjs");
+const cloudAI=require("./cloud-investigator.cjs");
 const {defenderHistory}=require("./defender-history.cjs");
 const fileReview=require("./file-review.cjs");
 const reviewVault=require("./quarantine.cjs");
@@ -125,6 +126,8 @@ function refreshTray(){
   ]));
 }
 ipcMain.handle("caseclosed:capabilities",()=>diagnostics.getCapabilities());
+ipcMain.handle("caseclosed:cloud-status",()=>cloudAI.health());
+ipcMain.handle("caseclosed:cloud-investigate",(_event,payload)=>cloudAI.investigate(payload));
 ipcMain.handle("caseclosed:scan",async(_event,options)=>{
   if(scanning)throw new Error("A diagnostic scan is already running.");
   scanning=true;try{return await diagnostics.runHealthScan({internet:options?.internet===true});}
