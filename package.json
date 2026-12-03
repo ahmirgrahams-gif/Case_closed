@@ -1,8 +1,8 @@
 {
   "name": "case-closed-ai",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
-  "description": "Case Closed AI Windows investigator with publisher-hosted AI integration and guided first-run tutorial",
+  "description": "Case Closed AI device troubleshooting with Qwen3.5, evidence-first checks and Shield companion",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -46,7 +46,17 @@
       "uninstallerIcon": "assets/case-closed.ico"
     },
     "artifactName": "CaseClosedAI-${version}-Setup.${ext}",
-    "publish": null
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "browser-extension",
+        "to": "case-closed-shield"
+      },
+      {
+        "from": "site",
+        "to": "website-preview"
+      }
+    ]
   },
   "author": "Case Closed AI contributors"
 }
