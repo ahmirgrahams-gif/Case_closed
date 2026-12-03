@@ -16,7 +16,7 @@
   ];
   const definitions=[
     {id:"wifi",name:"Intermittent Wi-Fi",pattern:/\b(wi[\s-]?fi|wireless|internet|network)\b/i,sub:/\b(disconnect|drop|intermit|cut(s)? out|keeps losing|every few minute)/i,score:12},
-    {id:"security",name:"Unknown or suspicious file",pattern:/\b(suspicious|virus|malware|trojan|ransomware|infect|unknown file|unrecognized file|strange file|defender alert)\b/i,score:10},
+    {id:"security",name:"Unknown or suspicious file",pattern:/\b(suspicious|virus|malware|trojan|ransomware|infect|unknown file|unrecognized file|strange file|defender alert|don.t recognize|unsafe file|file.*worried)\b/i,score:10},
     {id:"printer",name:"Printer",pattern:/\b(print|printer|paper jam|ink cartridge)\b/i,score:9},
     {id:"crash",name:"Application problem",pattern:/\b(crash|freez(e|ing)|won't open|not responding|keeps clos|app error|application error)\b/i,score:8},
     {id:"slow",name:"Slow computer",pattern:/\b(slow|lag(g(y|ing))?|takes forever|sluggish|performance|long to boot)\b/i,score:8},
