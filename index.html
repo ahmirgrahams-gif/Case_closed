@@ -105,6 +105,7 @@ function renderScan(){
 
 let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false;
 let verifiedChecks=[],repeatScan=null,repeatScanning=false;
+let liveState=null,liveBusy=false,liveResult=null,liveError="",liveAnswers=[];
 function offlineEscape(value){return html(value||"");}
 function smartStart(forcedText){
   const raw=document.getElementById("smart-report");
@@ -112,7 +113,7 @@ function smartStart(forcedText){
   else if(raw)smartReport=raw.value;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;
+    offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
   renderSmart();
 }
@@ -124,17 +125,44 @@ function smartAnswer(questionId,value){
   }catch(e){offlineError=e.message||"Could not save your answer.";}
   renderSmart();
 }
-function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;renderSmart();}
+function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];renderSmart();}
+async function smartUseCloud(answer){
+  if(liveBusy)return;
+  const input=document.getElementById("smart-report");
+  if(!offlineSession){
+    if(input)smartReport=input.value.trim();
+    try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
+    catch(e){offlineError=e.message;renderSmart();return;}
+    offlineStage="results";offlineSaved=false;verifiedChecks=[];
+  }
+  const confirmed=answer?true:document.getElementById("cloud-consent")?.checked===true;
+  if(!confirmed){liveError="Select the consent checkbox to send this investigation to the online AI. Offline troubleshooting remains available.";renderSmart();return;}
+  if(answer)liveAnswers.push({question:liveResult?.question||"Follow-up",answer});
+  liveBusy=true;liveError="";renderSmart();
+  try{
+    const result=await window.caseClosedDevice.cloudInvestigate({
+      symptom:offlineSession.symptom,answers:liveAnswers,evidence:smartEvidence,consent:true
+    });
+    liveResult=result;verifiedChecks=[];offlineError="";
+  }catch(e){liveError=e?.message||"Live AI is unavailable. Offline steps are still shown.";}
+  finally{liveBusy=false;renderSmart();}
+}
+function smartLiveReport(report){
+ if(!liveResult)return report;
+ return {summary:liveResult.summary,hypothesis:{title:liveResult.likely_cause||"More investigation needed",reason:liveResult.why},
+  steps:liveResult.steps,verification:liveResult.verification,verified:offlineSession.evidence.filter(e=>e.status==="attention"),
+  contextClues:[],supported:true,confidence:liveResult.confidence};
+}
 function smartSave(outcome){
   if(!offlineSession||offlineSaved)return;
-  const result=CaseClosedOffline.explain(offlineSession);
+  const result=smartLiveReport(CaseClosedOffline.explain(offlineSession));
   const item={
     id:Date.now(),category:offlineSession.profile.name,
     report:offlineSession.symptom,created:new Date().toLocaleString(),
     status:outcome||"Investigated · not verified",
     findings:Object.entries(offlineSession.answers).map(([id,v])=>id+" — "+v),
     aiSummary:result.summary+" Likely direction: "+result.hypothesis.title+". "+result.hypothesis.reason,
-    verification:result.verification,verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,source:"Offline troubleshooting rules"
+    verification:result.verification,analysisSource:liveResult?"Hosted AI (user-consented)":"Offline rules",verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,source:"Offline troubleshooting rules"
   };
   cases.unshift(item);save();offlineSaved=true;renderSmart();
 }
@@ -150,7 +178,10 @@ function renderSmart(){
     screen+='<section class="panel"><label for="smart-report"><b>Tell the investigator what is happening</b></label>'+
       '<textarea id="smart-report" class="field" maxlength="1400" placeholder="Example: My Wi-Fi disconnects every 10 minutes, but my phone is fine."></textarea>'+
       '<p class="small">Include when it started, what is affected, and any exact error text. Do not enter passwords or personal secrets.</p>'+
-      '<button class="btn" id="smart-begin">Analyze my problem and show steps →</button>'+
+      '<div class="panel" style="margin:14px 0"><h3>How would you like to investigate?</h3>'+
+      '<p class="small">'+(liveState?.available?'Live AI is connected and can understand descriptions outside the predefined guides.':'Offline guided checks are ready. '+offlineEscape(liveState?.message||'Checking whether online AI is available…'))+'</p>'+
+      (liveState?.available?'<label class="choice"><input id="cloud-consent" type="checkbox"> I agree to send my problem description and explicitly attached observations to Case Closed AI’s online service. Do not include passwords or secrets.</label><button class="btn" id="smart-cloud-begin">Ask live AI →</button>':'')+
+      '<button class="btn secondary" id="smart-begin">Get offline troubleshooting steps →</button></div>'+
       '<h3 class="section-head">Or start with a common problem</h3>'+
       '<div class="categories">'+offline.starters.map((s,i)=>'<button class="chip" data-starter="'+i+'">'+offlineEscape(s.title)+'</button>').join('')+'</div>'+
       '</section>';
@@ -165,8 +196,10 @@ function renderSmart(){
       '<p class="small">'+offlineEscape(question.why)+'</p>'+
       question.choices.map(c=>'<button class="choice" data-answer-value="'+offlineEscape(c.value)+'">'+offlineEscape(c.label)+'</button>').join('')+'</section>';
     }else{
-      const report=offline.explain(offlineSession);
-      screen+='<section class="panel"><span class="tag">EVIDENCE-BASED INVESTIGATION · OFFLINE</span>'+
+      const report=smartLiveReport(offline.explain(offlineSession));
+      screen+='<section class="panel"><span class="tag">'+(liveResult?'LIVE AI INVESTIGATION · USER APPROVED':'OFFLINE TROUBLESHOOTING · NO CLOUD TRANSFER')+'</span>'+
+        (liveBusy?'<p role="status">Investigating your description with live AI…</p>':'')+
+        (liveResult?'<p class="small">AI confidence: '+offlineEscape(liveResult.confidence)+'. This is not a confirmed diagnosis.</p>':'')+
         '<h2>'+offlineEscape(report.hypothesis.title)+'</h2>'+
         '<p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
         '<p class="small">'+offlineEscape(report.summary)+'</p>'+
@@ -185,6 +218,11 @@ function renderSmart(){
           '<div class="actions"><button class="btn" id="smart-fixed" '+(report.verification.length&&!report.verification.every((_,i)=>verifiedChecks.includes(i))?'disabled':'')+'>My original issue passed these checks</button>'+
           '<button class="btn secondary" id="smart-notfixed">Still having the problem</button></div>')+
         '</section>';
+      if(liveResult?.question){
+        screen+='<section class="panel"><span class="tag">AI FOLLOW-UP QUESTION</span><h2>'+offlineEscape(liveResult.question)+'</h2>'+
+          liveResult.options.map((opt,i)=>'<button class="choice" data-cloud-answer="'+i+'">'+offlineEscape(opt)+'</button>').join('')+
+          '<p class="small">Your answer helps the live AI refine the explanation.</p></section>';
+      }
       if(question){
         screen+='<section class="panel"><span class="tag">OPTIONAL FOLLOW-UP · MAKE THE ANSWER MORE PRECISE</span>'+
           '<h2>'+offlineEscape(question.text)+'</h2><p class="small">'+offlineEscape(question.why)+'</p>'+
@@ -198,10 +236,22 @@ function renderSmart(){
     }
   }
   if(offlineError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(offlineError)+'</p>';
+  if(liveError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(liveError)+'</p>';
   screen+='<div class="footer">OFFLINE GUIDED TROUBLESHOOTING · ADAPTIVE QUESTIONS · REAL SCAN FINDINGS LABELED · NO API KEY REQUIRED</div>';
   app.innerHTML=screen;
   const input=document.getElementById("smart-report");
   if(input)input.value=smartReport;
+  if(liveState===null&&window.caseClosedDevice?.cloudStatus){
+    liveState={available:false,message:"Checking connection…"};
+    window.caseClosedDevice.cloudStatus().then(status=>{liveState=status;}).catch(()=>{liveState={available:false,message:"Online connection unavailable."};})
+      .finally(()=>{if(route==="smart")renderSmart();});
+  }
+  const cloudBegin=document.getElementById("smart-cloud-begin");
+  if(cloudBegin)cloudBegin.onclick=()=>smartUseCloud();
+  document.querySelectorAll("[data-cloud-answer]").forEach(btn=>btn.onclick=()=>{
+    const value=liveResult?.options[Number(btn.dataset.cloudAnswer)];
+    if(value)smartUseCloud(value);
+  });
   const begin=document.getElementById("smart-begin");
   if(begin)begin.onclick=smartStart;
   if(input){
