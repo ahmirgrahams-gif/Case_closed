@@ -1,8 +1,8 @@
 {
   "name": "case-closed-ai",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
-  "description": "Case Closed AI desktop case investigator with Defender evidence, review vault and Shield download warnings",
+  "description": "Case Closed AI Windows investigator with publisher-hosted AI integration and guided first-run tutorial",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
