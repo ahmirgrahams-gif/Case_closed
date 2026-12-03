@@ -2,18 +2,20 @@
 
 **Don't guess. Investigate.** A Windows diagnostic and troubleshooting app with a detective-themed evidence board, background alerts, and a companion browser extension in development. The product is a prototype—not a replacement for Microsoft Defender or other dedicated anti-malware products.
 
-## What's in v0.5.0
+## What's in v0.6.0
 
 ### Windows desktop app
 - **Describe your problem freely**. No category selection, developer account, customer API key, or remote AI service is required for the basic guided investigation.
 - **Suggested starters**: Wi-Fi disconnecting, slow computer, suspicious file, crashing application, printer, no internet, and startup/power problems.
 - **Adaptive offline follow-up questions**. The questions change in response to the symptom and answers, then show a likely direction, the reasons, safe checks, and ways to retest the original symptom. This is **curated rule-based troubleshooting**, not generative AI, and not an independently verified diagnosis.
 - **Native OS health checks**: CPU activity, memory, disk, firewall, Microsoft Defender status, and optional network checks. The case UI keeps real OS findings distinct from user-reported symptoms and guesses.
-- **Security review**: read Windows Security/Defender detection history when accessible, request a built-in Defender Quick Scan with user approval, inspect a user-selected file, and optionally move an ordinary non-protected file to the Recycle Bin after explicit approval.
+- **Security review**: read Windows Security/Defender detection history when accessible, request a built-in Defender Quick Scan with user approval, inspect a user-selected file, and optionally move an ordinary non-protected file to the Recycle Bin after explicit approval. v0.6 adds Windows Authenticode publisher-signature status and exact Defender file-reference matching.
 - **Background monitoring**: approximate 15-minute local checks while Case Closed AI is running in the system tray; new review findings can trigger an animated walking file-detective popup and Windows notification.
+- **Limited review vault**: user-selected ordinary files from Downloads, Desktop or Documents, up to 128 MiB, can be moved into an app-local holding folder after confirmation and restored with explicit confirmation. The stored hash is verified before restoration and existing destination files cannot be overwritten. This is **not hardened antivirus quarantine**.
+- **Original-symptom verification**: users must check the relevant verification tasks before recording a resolved case. Cases with attached OS findings can run an additional health scan and compare observed statuses. This comparison alone does not prove the reported symptom was fixed.
 - **Brand**: branded Windows setup app, desktop/Start menu shortcuts, dark title bar, cinematic startup animation, evidence board, local casebook, and release notes.
 
-The app does not independently scan files for malware signatures, intercept all downloads, offer kernel-level protection, perform automatic virus removal, or replace Windows Defender. **Keep Windows Defender enabled.**
+The desktop app does not independently scan files for malware signatures, intercept every Windows download, offer kernel-level protection, perform automatic virus removal, or replace Windows Defender. **Keep Windows Defender enabled.**
 
 ### Case Closed Shield — browser add-on (unpacked developer preview)
 
@@ -24,9 +26,12 @@ Features:
 - A **personal blacklist**: you can add a domain or block the current site. Matching top-level browser navigation redirects to the local Case Closed Shield warning page.
 - The **walking case-file mascot** appears in the extension popup and blocked-site page.
 - **Close tab** or **Go back** is offered on the blocked page, but tabs are not closed automatically.
-- The blacklist is stored locally using browser extension storage. No browsing-history uploading or remote threat intelligence is currently implemented.
+- **Download-warning history**: with the browser's Downloads API, Shield reads Chrome/Edge download safety status, warns about browser-flagged dangerous downloads and cautious executable/script types, and shows an animated file mascot on the website tab when a download finding is made.
+- **Optional cancellation**: after explicit opt-in, Shield can attempt to cancel downloads the browser flags as dangerous, or that originate from a user-blacklisted website. This is not guaranteed to intercept them before data is received, does not delete existing downloaded files, and does not independently analyze content.
+- **Download evidence** is kept locally (filename, website hostname, browser flag, and warning reason). No full browsing history or file content is uploaded.
+- The blacklist and recent review history are stored locally using browser extension storage. No browsing-history uploading or remote threat intelligence is currently implemented.
 
-Because the optional blacklist redirects navigations on user-selected sites, the extension requests **website host permissions** for HTTP and HTTPS sites. Review these permissions before installation.
+Because the optional blacklist redirects navigations on user-selected sites, the extension requests **website host permissions** for HTTP and HTTPS sites. Its Downloads permission reads browser download metadata and download-risk statuses; review this permission carefully. Review these permissions before installation.
 
 #### Load Shield in Chrome or Edge
 1. Download the **Case Closed Shield unpacked** ZIP from [the extension workflow's latest successful run](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/shield.yml).
@@ -35,7 +40,7 @@ Because the optional blacklist redirects navigations on user-selected sites, the
 4. Enable **Developer mode**, select **Load unpacked**, and select the extracted extension folder.
 5. Click the Shield toolbar icon to toggle tracker rules or manage your own blacklist.
 
-This is an **unpublished developer build**. It is not independently confirmed to catch phishing, dangerous downloads, or malware, and should not be described as antivirus protection. The five domains are not a comprehensive tracker list.
+This is an **unpublished developer build**. It uses browser-provided danger flags rather than independent malware intelligence. It has not been independently tested against real phishing or malware campaigns and should not be described as antivirus protection. The five domains are not a comprehensive tracker list.
 
 ### Product website
 The independent product website lives in [site/index.html](site/index.html). It contains an animated mascot, a clear explanation of real versus planned protection, Windows installer and Shield project links, and a version timeline.
@@ -48,7 +53,7 @@ If deployment has not succeeded, the repository source exists but the public web
 
 ## Windows download
 
-Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.5.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
+Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.6.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
 
 This is an **unsigned installer**. Windows SmartScreen may warn because the publisher has not been verified. We will need properly obtained release code-signing credentials and distribution reputation to reduce such warnings responsibly. Never disable antivirus to install the app.
 
@@ -83,10 +88,10 @@ Project layout:
 
 - Windows Defender remains the malware scanner. Case Closed AI reads its findings and can request an official Defender Quick Scan, but does **not** independently certify files or systems as clean.
 - Background checks run only while the installed app process runs. Leaving the main window open is unnecessary while its tray process remains active; **Quit** stops it.
-- No permanent automatic file deletion. Removal requires choosing and reviewing a file, then confirming a move to Recycle Bin; protected system/program locations are blocked.
+- No permanent automatic file deletion. Removal requires choosing and reviewing a file, then confirming a move to Recycle Bin; protected system/program locations are blocked. The v0.6 review vault offers a separate user-confirmed hold-and-restore workflow, but does not guarantee malware isolation.
 - Symptom descriptions and case history can contain personal information, and are saved in local browser/app storage **without encryption**. Don't include credentials or sensitive data.
-- The earlier developer API-key integration remains in `desktop/investigator.cjs` as unused internal prototype code. v0.5's user-facing basic investigation does not depend on it.
-- Chrome/Edge extension host access is broad to support redirect rules; it must undergo independent review before any public-store release.
+- The earlier developer API-key integration remains in `desktop/investigator.cjs` as unused internal prototype code. v0.6's user-facing basic investigation does not depend on it.
+- Chrome/Edge extension host access is broad to support redirect rules, and the Downloads permission can read download metadata. Both need privacy and security review before any public-store release.
 
 ## Release notes
 
