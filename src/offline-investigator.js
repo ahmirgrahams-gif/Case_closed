@@ -15,7 +15,7 @@
     {id:"power",title:"My computer won't start",text:"My computer won't turn on when I press the power button."}
   ];
   const definitions=[
-    {id:"update",name:"Windows Update",pattern:/\b(windows\s*update|update\s*(?:fail|stuck|error)|0x8007[0-9a-f]{4}|install(?:ation)?\s+error)\b/i,score:25},
+    {id:"update",name:"Windows Update",pattern:/\b(windows\s*update\s*(?:fail|stuck|error)|update\s*(?:fail|stuck|error)|0x8007[0-9a-f]{4}|install(?:ation)?\s+error)\b/i,score:25},
     {id:"bsod",name:"Windows stop or blue-screen error",pattern:/\b(blue\s*screen|bsod|stop\s*code|0x000000[0-9a-f]{2}|system_service_exception|critical_process_died)\b/i,score:26},
     {id:"bluetooth",name:"Bluetooth connection",pattern:/\b(bluetooth|pair(?:ing|ed)?\s+(?:my\s+)?(?:headset|headphone|speaker|mouse))\b/i,score:25},
     {id:"storage",name:"Storage space or drive",pattern:/\b(disk\s*full|low\s*(?:disk|storage)\s*space|drive\s*(?:missing|full|not detected)|hard\s*drive|ssd\s*(?:error|missing|not found))\b/i,score:24},
