@@ -231,6 +231,14 @@ function renderSmart(){
 let alertState=null,alertError="",alertLoading=false,inspectedFile=null,fileMessage="",heldFiles=null,heldBusy=false;
 function renderUpdates(){
   const entries=[
+    {version:"0.6.0",date:"December 3, 2026",items:[
+      "Added browser download-risk warnings based on Chrome and Edge security verdicts, with an optional dangerous-download cancellation setting.",
+      "Added a walking file mascot to browser download warnings and an explanation-focused download history.",
+      "Added Windows publisher-signature checks and more precise Defender file-reference matching.",
+      "Added a user-controlled review vault with explicit restoration confirmation and protected-location restrictions.",
+      "Added verification checklists and optional repeat device-health comparisons before marking an issue resolved.",
+      "Windows Defender remains the malware protection engine; this is not a standalone replacement."
+    ]},
     {version:"0.5.0",date:"December 3, 2026",items:[
       "Moved the main case flow to freeform typed symptoms with no API key.",
       "Added adaptive offline questions, specific explanations and verification steps.",
