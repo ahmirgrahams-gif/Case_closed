@@ -15,7 +15,14 @@ test.beforeEach(async ({page})=>{
       monitorNow:async()=>({background:false,notifications:true,autoStart:false,startupSupported:true,monitor:{issues:[],history:{available:true,detections:[]},checkedAt:new Date().toISOString()}}),
       monitorSettings:async options=>({...options,startupSupported:true,monitor:{issues:[],history:{available:true,detections:[]}}}),
       inspectFile:async()=>({name:"example.txt",path:"C:\\Users\\Tester\\example.txt",sha256:"abc123",reasons:["No Defender detection"],classification:"Not classified as malicious",canRecycle:true}),
-      recycleFile:async()=>({moved:false}),onShowPage:()=>{}
+      recycleFile:async()=>({moved:false}),
+      listHeldFiles:async()=>window.__heldFiles||[],
+      holdFile:async()=>{
+        window.__heldFiles=[{id:"11111111-1111-4111-8111-111111111111",name:"example.txt",originalPath:"C:\\Users\\Tester\\Downloads\\example.txt",sha256:"abc123",heldAt:new Date().toISOString()}];
+        return {moved:true,message:"File held for review."};
+      },
+      restoreHeldFile:async id=>{window.__heldFiles=(window.__heldFiles||[]).filter(x=>x.id!==id);return {restored:true,message:"File restored."};},
+      onShowPage:()=>{}
     };
   });
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
@@ -62,9 +69,34 @@ test("alerts and file review controls are connected",async ({page})=>{
   await page.locator("#file-recycle").click();
   await expect(page.getByText("No change was made.")).toBeVisible();
 });
+test("verification checklist must be completed before a case can be marked resolved",async ({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator('#smart-report').fill("My Wi-Fi disconnects all the time at home.");
+  await page.locator('#smart-begin').click();
+  await page.locator('[data-answer-value="all"]').click();
+  await page.locator('[data-answer-value="wifi"]').click();
+  await expect(page.locator('#smart-fixed')).toBeDisabled();
+  const steps=page.locator('.verify-step');
+  const count=await steps.count();
+  expect(count).toBeGreaterThan(0);
+  for(let i=0;i<count;i++)await steps.nth(i).check();
+  await expect(page.locator('#smart-fixed')).toBeEnabled();
+  await page.locator('#smart-fixed').click();
+  await expect(page.getByText('Saved to your local casebook.')).toBeVisible();
+});
+test("review vault requires explicit action and supports restore",async ({page})=>{
+  await page.locator('button[data-route="alerts"]').click();
+  await expect(page.locator('#alert-save')).toBeVisible();
+  await page.locator('#file-inspect').click();
+  await page.locator('#file-hold').click();
+  await expect(page.getByText('File held for review.')).toBeVisible();
+  await expect(page.getByText('HELD FILE')).toBeVisible();
+  await page.locator('[data-restore-id]').click();
+  await expect(page.getByText('File restored.')).toBeVisible();
+});
 test("update log and casebook are navigable",async ({page})=>{
   await page.locator('button[data-route="updates"]').click();
-  await expect(page.getByText("Version 0.5.0")).toBeVisible();
+  await expect(page.getByText("Version 0.6.0")).toBeVisible();
   await page.locator('button[data-route="cases"]').click();
   await page.locator("#newcase").click();
   await expect(page.locator("#smart-report")).toBeVisible();
