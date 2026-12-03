@@ -71,7 +71,7 @@ test("typed issue can attach OS evidence and use reliable offline steps without 
   await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
 });
 test("Shield and website are accessible from the Windows dashboard and sidebar",async({page})=>{
-  await page.getByRole("button",{name:"Shield & website"}).click();
+  await page.locator("#shield-home").click();
   await expect(page.getByText("Install the browser extension")).toBeVisible();
   await expect(page.getByText("manifest.json")).toBeVisible();
   await page.getByRole("button",{name:"Open Shield installation folder"}).click();
