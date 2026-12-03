@@ -1,9 +1,41 @@
 "use strict";
 // Small, isolated browser warning. It never changes page links or content.
 let activeHost=null,closeTimer=null;
-chrome.runtime.onMessage.addListener(message=>{
- if(message?.type!=="CASE_CLOSED_WARNING"||!message.finding)return;
- try{showWarning(message.finding);}catch(e){console.warn("Case Closed Shield warning unavailable:",e);}
+const TRACKER_DOMAINS=[
+ ["google-analytics.com","Google Analytics"],["doubleclick.net","DoubleClick"],
+ ["hotjar.com","Hotjar"],["fullstory.com","FullStory"],["mixpanel.com","Mixpanel"]
+];
+function observeTrackerReferences(){
+ const observed=new Map();
+ for(const item of document.querySelectorAll("script[src],iframe[src],img[src],link[href]")){
+  const source=item.getAttribute("src")||item.getAttribute("href");
+  if(!source)continue;
+  let hostname="";
+  try{hostname=new URL(source,location.href).hostname.toLowerCase();}catch{continue;}
+  for(const [domain,name] of TRACKER_DOMAINS){
+   if(hostname===domain||hostname.endsWith("."+domain)){
+    observed.set(domain,{domain,name,reason:"A page element references this known analytics/tracking domain. This is not proof the request succeeded."});
+   }
+  }
+ }
+ return Array.from(observed.values());
+}
+chrome.runtime.onMessage.addListener((message,_sender,respond)=>{
+ if(message?.type==="INSPECT_TRACKER_PAGE"){
+  try{
+   const observed=observeTrackerReferences();
+   if(message.showMascot===true&&observed.length)showWarning({
+     name:"Page tracking clue",reason:"This page includes references to: "+observed.map(x=>x.name).join(", ")+". Some requests may already be blocked by Shield.",
+     canceled:false
+   });
+   respond({ok:true,observed,site:location.hostname});
+  }catch(e){respond({ok:false,error:"Page inspection failed."});}
+  return false;
+ }
+ if(message?.type==="CASE_CLOSED_WARNING"&&message.finding){
+   try{showWarning(message.finding);}catch(e){console.warn("Case Closed Shield warning unavailable:",e);}
+ }
+ return false;
 });
 function showWarning(f){
  if(activeHost)activeHost.remove();
