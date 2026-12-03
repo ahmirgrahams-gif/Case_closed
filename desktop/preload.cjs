@@ -2,6 +2,7 @@
 const {contextBridge,ipcRenderer}=require("electron");
 contextBridge.exposeInMainWorld("caseClosedDevice",Object.freeze({
   capabilities:()=>ipcRenderer.invoke("caseclosed:capabilities"),
+  companionAction:action=>ipcRenderer.invoke("caseclosed:companion-action",action),
   localStatus:()=>ipcRenderer.invoke("caseclosed:ollama-status"),
   localInvestigate:payload=>ipcRenderer.invoke("caseclosed:ollama-investigate",payload),
   localPull:model=>ipcRenderer.invoke("caseclosed:ollama-pull",model),
