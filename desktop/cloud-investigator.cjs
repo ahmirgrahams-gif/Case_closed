@@ -40,6 +40,8 @@ async function investigate(payload){
  if(!base)throw Error("Live AI is not configured. You can use offline investigation.");
  const symptom=cleanString(payload?.symptom,1400).trim();
  if(symptom.length<10)throw Error("Explain what happened in at least 10 characters.");
+ const {enforceScope,validateScopeOutput,SCOPE_MESSAGE}=await import("../src/support-scope.mjs");
+ enforceScope(symptom);
  if(payload?.consent!==true)throw Error("You must approve sending this specific case to the online investigator.");
  const answers=Array.isArray(payload.answers)?payload.answers.slice(-8).map(x=>({question:cleanString(x.question,250),answer:cleanString(x.answer,300)})):[];
  const evidence=Array.isArray(payload.evidence)?payload.evidence.slice(0,8).map(x=>({
@@ -52,6 +54,8 @@ async function investigate(payload){
   if(res.status===503)throw Error("Live AI is not configured or ready on the server. Continue offline.");
   throw Error("Could not reach the live AI service ("+res.status+"). Continue offline.");
  }
- return normalize(await res.json());
+ const answer=await res.json();
+ if(!validateScopeOutput(answer))throw new Error(SCOPE_MESSAGE);
+ return normalize(answer);
 }
 module.exports={endpoint,status,health,investigate,normalize};
