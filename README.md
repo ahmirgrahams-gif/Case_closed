@@ -2,11 +2,20 @@
 
 **Don't guess. Investigate.** A Windows diagnostic and troubleshooting app with a detective-themed evidence board, background alerts, and a companion browser extension in development. The product is a prototype—not a replacement for Microsoft Defender or other dedicated anti-malware products.
 
-## What's in v0.7.0
+## What's in v0.8.0
+
+### Evidence-first investigations and built-in companion hub
+
+- From **Open a case**, type an ordinary computer problem in your own words. Click **Scan and attach findings** if you want read-only Windows CPU/memory/storage/security observations linked to the case. This is optional and not a malware-clean bill of health.
+- **Offline troubleshooting remains available without a model**. It uses symptom-focused guides and labeled OS observations, not generic conversational AI. If Ollama fails, its error does not prevent using the offline path.
+- **Local Qwen3.5 via Ollama** can provide additional written explanations when the user installs and starts Ollama and downloads the selected Qwen3.5 model. No customer API key is required.
+- The sidebar and home dashboard now include **Shield & website**. In the installed Windows app, click **Open Shield installation folder** to view the bundled unpacked extension, then load it using Chrome/Edge Developer mode → Load unpacked. **Open bundled website preview** works locally; the separate public GitHub Pages site requires deployment.
+- The Windows installer includes the add-on folder and website preview as real extra resources. It does **not** bypass browser extension installation consent.
+- The installer startup animation remains unchanged. A regression test now syntax-checks the actual renderer script so broken buttons are caught before packaging.
 
 ### Live AI and first-install experience
 
-- The first time you open Case Closed AI, a **six-step interactive walkthrough** explains writing a problem, online versus offline help, scanning, background alerts, and verifying a solution. Skip it or reopen it any time using **How it works**.
+- The first time you open Case Closed AI, a **seven-step interactive walkthrough** explains writing a problem, online versus offline help, scanning, background alerts, and verifying a solution. Skip it or reopen it any time using **How it works**.
 - The desktop application now has an opt-in **publisher-hosted AI investigator**: type any problem, approve sending the description and selected evidence, and receive a tailored explanation, safe steps, verification checks, and optional follow-up questions. Customers never supply an API key.
 - **The service is not automatically live when you build the desktop app.** The project owner must deploy and fund the backend, provide a secure server-side provider key, and set the nonsecret `CASE_CLOSED_AI_URL` GitHub Actions variable. If unavailable, the UI clearly offers offline troubleshooting. See [hosting guide](ai-service/README.md).
 - No AI-generated answer can execute commands, remove files, or disable protection; the user makes and verifies any safe changes.
@@ -60,7 +69,7 @@ If deployment has not succeeded, the repository source exists but the public web
 
 ## Windows download
 
-Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.7.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
+Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.8.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
 
 This is an **unsigned installer**. Windows SmartScreen may warn because the publisher has not been verified. We will need properly obtained release code-signing credentials and distribution reputation to reduce such warnings responsibly. Never disable antivirus to install the app.
 
