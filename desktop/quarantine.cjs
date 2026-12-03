@@ -1,7 +1,7 @@
 "use strict";
 const {app,dialog}=require("electron");
 const fs=require("node:fs/promises");
-const {createReadStream}=require("node:fs");
+const {createReadStream,constants}=require("node:fs");
 const path=require("node:path");
 const crypto=require("node:crypto");
 const {eligible,validId,MAX_QUARANTINE_BYTES}=require("./quarantine-policy.cjs");
@@ -81,7 +81,7 @@ async function restore(win,id){
  });
  if(confirmed.response!==1)return {restored:false};
  // COPYFILE_EXCL prevents accidentally overwriting files created after the confirmation.
- await fs.copyFile(held,item.originalPath,fs.constants.COPYFILE_EXCL);
+ await fs.copyFile(held,item.originalPath,constants.COPYFILE_EXCL);
  try{
   if((await digest(item.originalPath))!==item.sha256)throw Error("Restored content failed verification.");
  }catch(error){
