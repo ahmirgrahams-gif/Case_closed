@@ -2,7 +2,14 @@
 
 **Don't guess. Investigate.** A Windows diagnostic and troubleshooting app with a detective-themed evidence board, background alerts, and a companion browser extension in development. The product is a prototype—not a replacement for Microsoft Defender or other dedicated anti-malware products.
 
-## What's in v0.6.0
+## What's in v0.7.0
+
+### Live AI and first-install experience
+
+- The first time you open Case Closed AI, a **six-step interactive walkthrough** explains writing a problem, online versus offline help, scanning, background alerts, and verifying a solution. Skip it or reopen it any time using **How it works**.
+- The desktop application now has an opt-in **publisher-hosted AI investigator**: type any problem, approve sending the description and selected evidence, and receive a tailored explanation, safe steps, verification checks, and optional follow-up questions. Customers never supply an API key.
+- **The service is not automatically live when you build the desktop app.** The project owner must deploy and fund the backend, provide a secure server-side provider key, and set the nonsecret `CASE_CLOSED_AI_URL` GitHub Actions variable. If unavailable, the UI clearly offers offline troubleshooting. See [hosting guide](ai-service/README.md).
+- No AI-generated answer can execute commands, remove files, or disable protection; the user makes and verifies any safe changes.
 
 ### Windows desktop app
 - **Describe your problem freely**. No category selection, developer account, customer API key, or remote AI service is required for the basic guided investigation.
@@ -53,7 +60,7 @@ If deployment has not succeeded, the repository source exists but the public web
 
 ## Windows download
 
-Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.6.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
+Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.7.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
 
 This is an **unsigned installer**. Windows SmartScreen may warn because the publisher has not been verified. We will need properly obtained release code-signing credentials and distribution reputation to reduce such warnings responsibly. Never disable antivirus to install the app.
 
@@ -90,7 +97,7 @@ Project layout:
 - Background checks run only while the installed app process runs. Leaving the main window open is unnecessary while its tray process remains active; **Quit** stops it.
 - No permanent automatic file deletion. Removal requires choosing and reviewing a file, then confirming a move to Recycle Bin; protected system/program locations are blocked. The v0.6 review vault offers a separate user-confirmed hold-and-restore workflow, but does not guarantee malware isolation.
 - Symptom descriptions and case history can contain personal information, and are saved in local browser/app storage **without encryption**. Don't include credentials or sensitive data.
-- The earlier developer API-key integration remains in `desktop/investigator.cjs` as unused internal prototype code. v0.6's user-facing basic investigation does not depend on it.
+- The earlier developer API-key integration remains in `desktop/investigator.cjs` as unused internal prototype code. v0.7's offline investigation does not depend on it.
 - Chrome/Edge extension host access is broad to support redirect rules, and the Downloads permission can read download metadata. Both need privacy and security review before any public-store release.
 
 ## Release notes
