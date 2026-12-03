@@ -6,6 +6,7 @@ const fsAsync=require("node:fs/promises");
 const diagnostics=require("./diagnostics.cjs");
 const {defenderHistory}=require("./defender-history.cjs");
 const fileReview=require("./file-review.cjs");
+const reviewVault=require("./quarantine.cjs");
 const {createMonitor}=require("./monitor.cjs");
 
 const APP_TITLE="Case Closed AI";
@@ -141,6 +142,13 @@ ipcMain.handle("caseclosed:file-inspect",async event=>{
   return fileReview.inspectSelected(BrowserWindow.fromWebContents(event.sender),resources);
 });
 ipcMain.handle("caseclosed:file-recycle",event=>fileReview.recycleSelected(BrowserWindow.fromWebContents(event.sender)));
+ipcMain.handle("caseclosed:vault-hold",async event=>{
+ const result=await reviewVault.quarantine(BrowserWindow.fromWebContents(event.sender),fileReview.getSelection());
+ if(result.moved)fileReview.clearSelection();
+ return result;
+});
+ipcMain.handle("caseclosed:vault-list",()=>reviewVault.list());
+ipcMain.handle("caseclosed:vault-restore",(event,id)=>reviewVault.restore(BrowserWindow.fromWebContents(event.sender),id));
 ipcMain.handle("caseclosed:monitor-status",()=>getSettings());
 ipcMain.handle("caseclosed:monitor-now",async()=>{await monitor?.checkNow(true);return getSettings();});
 ipcMain.handle("caseclosed:monitor-settings",async(_event,values)=>{
