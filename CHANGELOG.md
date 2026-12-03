@@ -1,5 +1,14 @@
 # Case Closed AI — Update Log
 
+## v0.7.0 — December 3, 2026 (desktop preview; hosted AI requires publisher setup)
+- Added a six-step, first-launch interactive tutorial: describe a problem, choose online/offline, scan, review alerts, verify the fix; users can skip and reopen it from **How it works** in the sidebar.
+- Added the desktop client for a **publisher-hosted online AI investigator**, with explicit per-case consent and no customer API keys. If unavailable, offline troubleshooting continues.
+- Added cloud AI case summaries, likely explanations, step-by-step guidance, verification and follow-up questions to the existing investigation screen.
+- Added a Cloudflare Worker gateway using OpenAI structured Responses, server-held API credentials, bounded requests, abuse-rate controls and `store:false`.
+- Added operator-only configuration for the hosted AI endpoint via the GitHub Actions repository variable `CASE_CLOSED_AI_URL`; no model provider secret enters the desktop bundle.
+- Added new integration regression tests for the first-run tutorial, user consent, online results and safe fallback, plus narrower typed-problem test coverage.
+- **Deployment status:** the hosted Worker is only source code until the operator provisions Cloudflare, a provider API secret, quotas and a reachable HTTPS endpoint. A Windows installer with no configured endpoint remains offline-only. Do not advertise this preview as live until the service is deployed and end-to-end verified.
+
 ## v0.6.0 — December 3, 2026 (beta review)
 - Case Closed Shield now consumes Chrome/Edge download safety signals, warns about executable downloads, and tracks the specific file name, website hostname, origin of the warning, and why it requires review.
 - Added an opt-in toggle to attempt to cancel browser-classified dangerous downloads and downloads from a user-blacklisted domain. No automatic deletion of previously downloaded files.
