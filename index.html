@@ -113,12 +113,25 @@ let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineS
 let verifiedChecks=[],repeatScan=null,repeatScanning=false;
 let liveState=null,liveBusy=false,liveResult=null,liveError="",liveAnswers=[];
 let localState=null,localBusy=false,localPullBusy=false,localProgress="",localError="";
+let scopeError="";
 let localModel=localStorage.getItem("caseClosedLocalModel")==="qwen3.5:9b"?"qwen3.5:9b":localStorage.getItem("caseClosedLocalModel")==="qwen3.5:2b"?"qwen3.5:2b":"qwen3.5:4b";
 function offlineEscape(value){return html(value||"");}
-function smartStart(forcedText){
+async function acceptCaseScope(text){
+  try{
+    const scope=await import("./src/support-scope.mjs");
+    const result=scope.assessScope(text);
+    if(!result.allowed){scopeError=scope.SCOPE_MESSAGE;renderSmart();return false;}
+    scopeError="";return true;
+  }catch(e){
+    scopeError="The investigator's support restrictions could not be loaded. Please reinstall the app.";
+    renderSmart();return false;
+  }
+}
+async function smartStart(forcedText){
   const raw=document.getElementById("smart-report");
   if(typeof forcedText==="string")smartReport=forcedText;
   else if(raw)smartReport=raw.value;
+  if(!(await acceptCaseScope(smartReport)))return;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
     offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
@@ -133,7 +146,7 @@ function smartAnswer(questionId,value){
   }catch(e){offlineError=e.message||"Could not save your answer.";}
   renderSmart();
 }
-function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];renderSmart();}
+function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
 
 async function smartLocalStatus(){
   if(!window.caseClosedDevice?.localStatus)return;
@@ -160,6 +173,7 @@ async function smartUseLocal(answer){
   if(!offlineSession){
     const input=document.getElementById("smart-report");
     if(input)smartReport=input.value.trim();
+    if(!(await acceptCaseScope(smartReport)))return;
     try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
     catch(e){offlineError=e?.message||"Describe your problem first.";renderSmart();return;}
     offlineStage="results";offlineSaved=false;verifiedChecks=[];
@@ -184,6 +198,7 @@ async function smartUseCloud(answer){
   const input=document.getElementById("smart-report");
   if(!offlineSession){
     if(input)smartReport=input.value.trim();
+    if(!(await acceptCaseScope(smartReport)))return;
     try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
     catch(e){offlineError=e.message;renderSmart();return;}
     offlineStage="results";offlineSaved=false;verifiedChecks=[];
@@ -226,7 +241,7 @@ function renderSmart(){
     return;
   }
   let screen='<span class="micro">CASE CLOSED AI / OPEN AN INVESTIGATION</span><h1>What is going wrong?</h1>'+
-    '<p>Describe your problem in your own words. Case Closed AI can ask Qwen3.5 running locally in Ollama, or use the built-in offline troubleshooting guide. No customer API key is required.</p>';
+    '<p>Case Closed AI only answers computer and device troubleshooting, virus or malware concerns, suspicious downloads and browser security questions. Describe an issue in your own words to investigate it with Qwen3.5 or offline guidance.</p>';
   if(offlineStage==="intake"||!offlineSession){
     screen+='<section class="panel"><label for="smart-report"><b>Tell the investigator what is happening</b></label>'+
       '<textarea id="smart-report" class="field" maxlength="1400" placeholder="Example: My Wi-Fi disconnects every 10 minutes, but my phone is fine."></textarea>'+
@@ -267,7 +282,7 @@ function renderSmart(){
       question.choices.map(c=>'<button class="choice" data-answer-value="'+offlineEscape(c.value)+'">'+offlineEscape(c.label)+'</button>').join('')+'</section>';
     }else{
       const report=smartLiveReport(offline.explain(offlineSession));
-      screen+='<section class="panel"><span class="tag">'+(liveResult?'LIVE AI INVESTIGATION · USER APPROVED':'OFFLINE TROUBLESHOOTING · NO CLOUD TRANSFER')+'</span>'+
+      screen+='<section class="panel"><span class="tag">'+(liveResult?(liveResult.mode==="local"?"LOCAL QWEN3.5 INVESTIGATION · PRIVATE ON THIS DEVICE":"HOSTED AI INVESTIGATION · USER APPROVED"):"OFFLINE TROUBLESHOOTING · NO CLOUD TRANSFER")+'</span>'+
         (liveBusy?'<p role="status">Investigating with hosted AI…</p>':'')+(localBusy?'<p role="status">Qwen3.5 is investigating locally. This can take longer on a CPU-only PC…</p>':'')+
         (liveResult?'<p class="small">AI confidence: '+offlineEscape(liveResult.confidence)+'. This is not a confirmed diagnosis.</p>':'')+
         '<h2>'+offlineEscape(report.hypothesis.title)+'</h2>'+
@@ -308,6 +323,7 @@ function renderSmart(){
   if(offlineError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(offlineError)+'</p>';
   if(liveError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(liveError)+'</p>';
   if(localError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(localError)+'</p>';
+  if(scopeError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(scopeError)+'</p>';
   screen+='<div class="footer">QWEN3.5 VIA LOCAL OLLAMA · OFFLINE GUIDES · EVIDENCE SEPARATED FROM HYPOTHESES · NO CUSTOMER API KEY</div>';
   app.innerHTML=screen;
   const input=document.getElementById("smart-report");
