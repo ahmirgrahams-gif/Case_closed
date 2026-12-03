@@ -1,0 +1,7 @@
+"use strict";
+importScripts("domain.js");
+const STORAGE="blockedDomains";
+async function state(){const s=await chrome.storage.local.get(STORAGE);const enabled=await chrome.declarativeNetRequest.getEnabledRulesets();return {domains:Array.isArray(s[STORAGE])?s[STORAGE]:[],trackers:enabled.includes("trackers")};}
+async function sync(domains){const unique=[...new Set(domains.map(CaseClosedDomain.normalize))].slice(0,200);const existing=await chrome.declarativeNetRequest.getDynamicRules();await chrome.declarativeNetRequest.updateDynamicRules({removeRuleIds:existing.map(r=>r.id),addRules:unique.map((d,i)=>CaseClosedDomain.rule(d,i+1000))});await chrome.storage.local.set({[STORAGE]:unique});return state();}
+chrome.runtime.onMessage.addListener((message,_sender,reply)=>{(async()=>{let s=await state();switch(message.type){case "GET":return s;case "ADD":return sync([...s.domains,message.domain]);case "REMOVE":return sync(s.domains.filter(x=>x!==CaseClosedDomain.normalize(message.domain)));case "TRACKERS":await chrome.declarativeNetRequest.updateEnabledRulesets({enableRulesetIds:message.enabled?["trackers"]:[],disableRulesetIds:message.enabled?[]:["trackers"]});return state();default:throw Error("Unsupported request");}})().then(data=>reply({ok:true,data})).catch(e=>reply({ok:false,error:e.message}));return true;});
+chrome.runtime.onInstalled.addListener(async()=>{try{const s=await state();if(s.domains.length)await sync(s.domains);}catch(e){console.error(e);}});
