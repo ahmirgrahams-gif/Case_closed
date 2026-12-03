@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths: ['browser-extension/**', 'test/offline-and-shield.test.cjs', 'test/review-and-download.test.cjs', '.github/workflows/shield.yml']
+concurrency:
+  group: shield-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
