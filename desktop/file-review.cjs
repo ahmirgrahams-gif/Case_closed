@@ -9,7 +9,27 @@ const os=require("node:os");
 const crypto=require("node:crypto");
 const {createReadStream}=require("node:fs");
 const {dialog,shell}=require("electron");
+const {execFile}=require("node:child_process");
+const {promisify}=require("node:util");
+const {referencedByDefender,signatureExplanation}=require("./file-evidence.cjs");
+const runFile=promisify(execFile);
 const MAX_HASH_BYTES=256*1024*1024;
+async function publisherSignature(filename){
+ if(process.platform!=="win32")return null;
+ const script=[
+  "$ErrorActionPreference='Stop'",
+  "$sig=Get-AuthenticodeSignature -LiteralPath $env:CCAI_REVIEW_PATH",
+  "$subject=if($sig.SignerCertificate){$sig.SignerCertificate.Subject}else{$null}",
+  "@{Status=[string]$sig.Status;Signer=$subject} | ConvertTo-Json -Compress"
+ ].join("\n");
+ try{
+  const r=await runFile("powershell.exe",["-NoLogo","-NoProfile","-NonInteractive","-Command",script],
+   {windowsHide:true,timeout:16000,maxBuffer:8192,env:{...process.env,CCAI_REVIEW_PATH:filename}});
+  const data=JSON.parse(r.stdout.trim());
+  return {status:String(data.Status||"Unknown").slice(0,80),signer:data.Signer?String(data.Signer).slice(0,240):null};
+ }catch{return null;}
+}
+
 let selected=null;
 const protectedRoots=[
   process.env.WINDIR,process.env.SystemRoot,process.env.ProgramFiles,
@@ -39,7 +59,7 @@ async function inspectSelected(win,reportedResources=[]){
     reason.push("File type alone is not evidence that this file is malicious.");
   }
   const resources=normalizeDefenderResources(reportedResources);
-  const match=resources.some(v=>v.toLowerCase().includes(filename.toLowerCase()));
+  const match=referencedByDefender(filename,resources);
   if(match)reason.unshift("One or more recorded Defender detections referenced this path. Review details in Windows Security before acting.");
   else reason.push("No exact file-path link to the provided Defender detections was established.");
   let sha256=null;
@@ -49,7 +69,9 @@ async function inspectSelected(win,reportedResources=[]){
       stream.on("data",x=>h.update(x));stream.on("end",()=>resolve(h.digest("hex")));stream.on("error",reject);
     });
   }
-  const result={name:path.basename(filename),path:filename,bytes:stat.size,sha256,
+  const signature=await publisherSignature(filename);
+  reason.push(signatureExplanation(signature));
+  const result={name:path.basename(filename),path:filename,bytes:stat.size,sha256,signature,
     modifiedAt:stat.mtime.toISOString(),extension:ext,
     reasons:reason,reportedByDefender:match,
     classification:match?"Referenced by Defender history":"Not classified as malicious",
