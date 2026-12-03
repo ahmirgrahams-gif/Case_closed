@@ -20,11 +20,11 @@ jobs:
       - run: npm run test:ui
       - name: Package browser companion preview
         shell: pwsh
-        run: Compress-Archive -Path browser-extension/* -DestinationPath CaseClosedShield-extension-v0.5.0.zip -Force
+        run: Compress-Archive -Path browser-extension/* -DestinationPath CaseClosedShield-extension-v0.6.0.zip -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: CaseClosedShield-extension-v0.5.0
-          path: CaseClosedShield-extension-v0.5.0.zip
+          name: CaseClosedShield-extension-v0.6.0
+          path: CaseClosedShield-extension-v0.6.0.zip
       - run: npm run icons
       - run: npm run build:win
       - uses: actions/upload-artifact@v4
