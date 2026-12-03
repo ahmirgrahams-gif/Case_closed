@@ -54,7 +54,7 @@ async function inspectSelected(win,reportedResources=[]){
     reasons:reason,reportedByDefender:match,
     classification:match?"Referenced by Defender history":"Not classified as malicious",
     canRecycle:!isProtected(filename),canExplain:true};
-  selected={path:filename,modifiedMs:stat.mtimeMs,size:stat.size,canRecycle:result.canRecycle};
+  selected={path:filename,modifiedMs:stat.mtimeMs,size:stat.size,sha256,canRecycle:result.canRecycle};
   return result;
 }
 async function recycleSelected(win){
@@ -75,4 +75,6 @@ async function recycleSelected(win){
   selected=null;
   return {moved:true,message:"File moved to Recycle Bin. It was not permanently deleted."};
 }
-module.exports={inspectSelected,recycleSelected,isProtected,normalizeDefenderResources};
+module.exports={inspectSelected,recycleSelected,isProtected,normalizeDefenderResources,
+ getSelection:()=>selected?{...selected,sha256:selected.sha256||null}:null,
+ clearSelection:()=>{selected=null;}};
