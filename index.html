@@ -19,6 +19,7 @@ body.native-win .shell{min-height:calc(100vh - 44px)}
 </header>
 <div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Local prototype · no live AI</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
 <script src="src/offline-investigator.js"></script>
+<script src="src/problem-analysis.js"></script>
 <script>
 "use strict";
 const app=document.querySelector("#app"),intro=document.querySelector("#intro"),nav=document.querySelector("#nav"),storeKey="ccai-cases-v1";
@@ -105,12 +106,13 @@ function renderScan(){
 let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false;
 let verifiedChecks=[],repeatScan=null,repeatScanning=false;
 function offlineEscape(value){return html(value||"");}
-function smartStart(){
+function smartStart(forcedText){
   const raw=document.getElementById("smart-report");
-  if(raw)smartReport=raw.value;
+  if(typeof forcedText==="string")smartReport=forcedText;
+  else if(raw)smartReport=raw.value;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    offlineStage="questions";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;
+    offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
   renderSmart();
 }
@@ -148,7 +150,7 @@ function renderSmart(){
     screen+='<section class="panel"><label for="smart-report"><b>Tell the investigator what is happening</b></label>'+
       '<textarea id="smart-report" class="field" maxlength="1400" placeholder="Example: My Wi-Fi disconnects every 10 minutes, but my phone is fine."></textarea>'+
       '<p class="small">Include when it started, what is affected, and any exact error text. Do not enter passwords or personal secrets.</p>'+
-      '<button class="btn" id="smart-begin">Investigate this issue →</button>'+
+      '<button class="btn" id="smart-begin">Analyze my problem and show steps →</button>'+
       '<h3 class="section-head">Or start with a common problem</h3>'+
       '<div class="categories">'+offline.starters.map((s,i)=>'<button class="chip" data-starter="'+i+'">'+offlineEscape(s.title)+'</button>').join('')+'</div>'+
       '</section>';
@@ -168,6 +170,9 @@ function renderSmart(){
         '<h2>'+offlineEscape(report.hypothesis.title)+'</h2>'+
         '<p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
         '<p class="small">'+offlineEscape(report.summary)+'</p>'+
+        (report.contextClues?.length?'<div class="panel"><h3>Details recognized in your description</h3><ul class="steps">'+report.contextClues.map(x=>'<li>'+offlineEscape(x)+'</li>').join('')+'</ul></div>':'')+
+        (!report.supported?'<p class="small" style="color:#edbc91">This description has not matched a specific troubleshooting guide. These are safe starting checks, not a diagnosis. Add an exact error code or the affected device below for a more specific path.</p>':'')+
+
         '<h3>What we know</h3><div class="timeline">'+Object.entries(offlineSession.answers).map(([key,value])=>'<div><b>'+offlineEscape(key.replace(/_/g," "))+'</b><p>'+offlineEscape(value)+'</p></div>').join('')+'</div>'+ 
         '<h3>Why this might be happening</h3><p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
         '<h3>What to do next (safest checks first)</h3><ol class="steps">'+report.steps.map((s,i)=>'<li><b>Check '+(i+1)+'.</b> '+offlineEscape(s)+'</li>').join('')+'</ol>'+
@@ -180,6 +185,16 @@ function renderSmart(){
           '<div class="actions"><button class="btn" id="smart-fixed" '+(report.verification.length&&!report.verification.every((_,i)=>verifiedChecks.includes(i))?'disabled':'')+'>My original issue passed these checks</button>'+
           '<button class="btn secondary" id="smart-notfixed">Still having the problem</button></div>')+
         '</section>';
+      if(question){
+        screen+='<section class="panel"><span class="tag">OPTIONAL FOLLOW-UP · MAKE THE ANSWER MORE PRECISE</span>'+
+          '<h2>'+offlineEscape(question.text)+'</h2><p class="small">'+offlineEscape(question.why)+'</p>'+
+          question.choices.map(option=>'<button class="choice" data-answer-value="'+offlineEscape(option.value)+'">'+offlineEscape(option.label)+'</button>').join('')+
+          '<p class="small">You already have initial checks above. Answering will refine them; it is not required to see a solution.</p></section>';
+      }
+      screen+='<section class="panel"><h3>Need a different answer?</h3>'+
+        '<p class="small">Add the exact error message, what changed, or what you already tried. A new analysis uses the new details instead of repeating the same fixed questions.</p>'+
+        '<textarea class="field" id="smart-more" maxlength="1000" placeholder="Example: Error 0x80070005 appears after the update reaches 90%."></textarea>'+
+        '<button class="btn secondary" id="smart-refine">Update my investigation</button></section>';
     }
   }
   if(offlineError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(offlineError)+'</p>';
@@ -189,12 +204,26 @@ function renderSmart(){
   if(input)input.value=smartReport;
   const begin=document.getElementById("smart-begin");
   if(begin)begin.onclick=smartStart;
+  if(input){
+    input.oninput=()=>{smartReport=input.value;};
+    input.onkeydown=event=>{
+      if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){
+        event.preventDefault();smartStart();
+      }
+    };
+  }
+  const refine=document.getElementById("smart-refine");
+  if(refine)refine.onclick=()=>{
+    const more=document.getElementById("smart-more")?.value.trim();
+    if(!more){offlineError="Describe what else happened or paste the exact error message.";renderSmart();return;}
+    smartReport=(offlineSession?.symptom||smartReport)+"\nAdditional information: "+more;
+    offlineSession=null;offlineStage="intake";smartStart(smartReport);
+  };
   document.querySelectorAll("[data-starter]").forEach(b=>b.onclick=()=>{
     const choice=offline.starters[Number(b.dataset.starter)];
     const field=document.getElementById("smart-report");
     if(field)field.value=choice.text;
-    smartReport=choice.text;
-    smartStart();
+    smartStart(choice.text);
   });
   const restart=document.getElementById("smart-restart");
   if(restart)restart.onclick=smartRestart;
