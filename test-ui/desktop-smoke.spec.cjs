@@ -97,7 +97,7 @@ test("type a custom issue, download Qwen3.5, and receive grounded local AI guida
   await page.locator("#smart-local-begin").click();
   await expect(page.getByText("Possible laptop Wi-Fi adapter issue")).toBeVisible();
   await expect(page.getByText("Review manufacturer-approved driver updates.")).toBeVisible();
-  await expect(page.getByText("LOCAL AI INVESTIGATION")).toBeVisible();
+  await expect(page.getByText(/LOCAL QWEN3\.5 INVESTIGATION/)).toBeVisible();
   await page.locator('[data-cloud-answer="0"]').click();
   await expect(page.getByText("Possible laptop Wi-Fi adapter issue")).toBeVisible();
 });
@@ -180,7 +180,7 @@ test("typing a novel Bluetooth symptom yields steps immediately and refines on a
 });
 test("unknown typed symptom gives honest limitation and accepts extra free text",async ({page})=>{
   await page.locator('button[data-route="smart"]').click();
-  await page.locator("#smart-report").fill("The blue rectangle on my control panel emits a strange tone.");
+  await page.locator("#smart-report").fill("My computer has an unusual problem: a blue rectangle emits a strange tone.");
   await page.locator("#smart-begin").click();
   await expect(page.getByText("Issue needs more investigation")).toBeVisible();
   await expect(page.getByText(/not matched a specific troubleshooting guide/i)).toBeVisible();
