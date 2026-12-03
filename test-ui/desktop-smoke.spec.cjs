@@ -8,6 +8,7 @@ test.beforeEach(async ({page})=>{
     window.__cloudAvailable=false;
     window.caseClosedDevice={
       capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
+      companionAction:async action=>({message:"Companion action: "+action+" opened."}),
       localStatus:async()=>window.__ollamaRunning===false?{running:false,installed:[],message:"Ollama is not running."}:
         {running:true,installed:window.__ollamaInstalled?["qwen3.5:4b","qwen3.5:9b"]:[],
         message:window.__ollamaInstalled?"Ollama and Qwen3.5 available.":"Ollama is running. Download Qwen3.5."},
@@ -57,6 +58,36 @@ test.beforeEach(async ({page})=>{
   await page.goto(url);
   expect(errors).toEqual([]);
 });
+
+test("typed issue can attach OS evidence and use reliable offline steps without Qwen3.5",async({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#smart-report").fill("My laptop is very slow when I open programs.");
+  await page.locator("#smart-evidence-scan").click();
+  await expect(page.getByText("Storage is low").first()).toBeVisible();
+  await expect(page.locator("#smart-report")).toHaveValue("My laptop is very slow when I open programs.");
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("Actual measurements attached to this case")).toBeVisible();
+  await expect(page.getByText("Storage is low").first()).toBeVisible();
+  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
+});
+test("Shield and website are accessible from the Windows dashboard and sidebar",async({page})=>{
+  await page.getByRole("button",{name:"Shield & website"}).click();
+  await expect(page.getByText("Install the browser extension")).toBeVisible();
+  await expect(page.getByText("manifest.json")).toBeVisible();
+  await page.getByRole("button",{name:"Open Shield installation folder"}).click();
+  await expect(page.getByText("Companion action: shield opened.")).toBeVisible();
+  await page.getByRole("button",{name:"Open bundled website preview"}).click();
+  await expect(page.getByText("Companion action: preview opened.")).toBeVisible();
+  await page.locator('button[data-route="smart"]').click();
+  await expect(page.locator("#smart-report")).toBeVisible();
+});
+test("unrelated questions are stopped before local or cloud AI invocation",async({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#smart-report").fill("Please write a chocolate cake recipe for me on my computer.");
+  await page.locator("#smart-begin").click();
+  await expect(page.getByRole("alert")).toContainText("only helps with computer");
+  await expect(page.locator("#smart-report")).toBeVisible();
+});
 test("type a custom issue, download Qwen3.5, and receive grounded local AI guidance",async({page})=>{
   await page.locator('button[data-route="smart"]').click();
   await expect(page.locator("#local-download")).toBeVisible();
@@ -85,7 +116,7 @@ test("first launch tutorial is skippable and can be restarted from sidebar",asyn
   await page.reload();
   await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
   await expect(page.getByText("Meet your device detective.")).toBeVisible();
-  for(let i=0;i<5;i++)await page.locator("#tour-next").click();
+  for(let i=0;i<6;i++)await page.locator("#tour-next").click();
   await expect(page.getByText("Verify the fix, then close the case.")).toBeVisible();
   await page.locator("#tour-next").click();
   await expect(page.locator("#smart-report")).toBeVisible();
