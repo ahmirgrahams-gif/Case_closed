@@ -4,7 +4,7 @@ const {pathToFileURL}=require("node:url");
 const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
 test.beforeEach(async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("caseClosedFirstRunTour_v1","done");
+    if(!sessionStorage.getItem("test-show-tour"))localStorage.setItem("caseClosedFirstRunTour_v1","done");
     window.__cloudAvailable=false;
     window.caseClosedDevice={
       capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
@@ -41,7 +41,7 @@ test.beforeEach(async ({page})=>{
   expect(errors).toEqual([]);
 });
 test("first launch tutorial is skippable and can be restarted from sidebar",async({page})=>{
-  await page.evaluate(()=>localStorage.removeItem("caseClosedFirstRunTour_v1"));
+  await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v1");});
   await page.reload();
   await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
   await expect(page.getByText("Meet your device detective.")).toBeVisible();
