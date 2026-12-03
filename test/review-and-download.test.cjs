@@ -34,3 +34,16 @@ test("quarantine policy restricts scope to explicit user document locations",()=
  assert.equal(vault.validId("898d11d4-a8a5-4f32-a962-9a69e586222d"),true);
  assert.equal(vault.validId("../../etc/passwd"),false);
 });
+
+
+const fileEvidence=require("../desktop/file-evidence.cjs");
+test("Defender file-resource matching requires the actual file path, not a prefix",()=>{
+ const target=require("node:path").join(require("node:os").homedir(),"Downloads","item.exe");
+ assert.equal(fileEvidence.referencedByDefender(target,["file:_"+target]),true);
+ assert.equal(fileEvidence.referencedByDefender(target,["file:_"+target+"-clean"]),false);
+ assert.equal(fileEvidence.referencedByDefender(target,["webfile: "+target]),false);
+});
+test("publisher-signature explanations never equate signed or unsigned with safe or malicious",()=>{
+ assert.match(fileEvidence.signatureExplanation({status:"Valid"}),/does not prove/);
+ assert.match(fileEvidence.signatureExplanation({status:"NotSigned"}),/not proof of malware/);
+});
