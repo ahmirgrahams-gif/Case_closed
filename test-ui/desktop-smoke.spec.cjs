@@ -55,7 +55,7 @@ test("device scan shows measured evidence and opens a specific case",async ({pag
   await page.locator("#scan-now").click();
   await expect(page.getByText("Storage is low").first()).toBeVisible();
   await page.locator("[data-investigate]").first().click();
-  await expect(page.locator("#smart-report")).toContainText("Storage");
+  await expect(page.locator("#smart-report")).toHaveValue(/Storage/);
 });
 test("alerts and file controls do not silently fail",async ({page})=>{
   await page.locator('button[data-route="alerts"]').click();
