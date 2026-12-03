@@ -112,6 +112,8 @@ function renderScan(){
 let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false;
 let verifiedChecks=[],repeatScan=null,repeatScanning=false;
 let liveState=null,liveBusy=false,liveResult=null,liveError="",liveAnswers=[];
+let localState=null,localBusy=false,localPullBusy=false,localProgress="",localError="";
+let localModel=localStorage.getItem("caseClosedLocalModel")==="qwen3.5:9b"?"qwen3.5:9b":localStorage.getItem("caseClosedLocalModel")==="qwen3.5:2b"?"qwen3.5:2b":"qwen3.5:4b";
 function offlineEscape(value){return html(value||"");}
 function smartStart(forcedText){
   const raw=document.getElementById("smart-report");
@@ -119,7 +121,7 @@ function smartStart(forcedText){
   else if(raw)smartReport=raw.value;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];
+    offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
   renderSmart();
 }
@@ -132,6 +134,51 @@ function smartAnswer(questionId,value){
   renderSmart();
 }
 function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];renderSmart();}
+
+async function smartLocalStatus(){
+  if(!window.caseClosedDevice?.localStatus)return;
+  try{localState=await window.caseClosedDevice.localStatus();localError="";}
+  catch(e){localState={running:false,installed:[],message:"Ollama status could not be checked."};localError=e?.message||"Local AI unavailable.";}
+  if(route==="smart")renderSmart();
+}
+async function smartPullLocal(){
+  if(localPullBusy||!window.caseClosedDevice?.localPull)return;
+  localPullBusy=true;localProgress="Starting model download…";localError="";renderSmart();
+  try{
+    await window.caseClosedDevice.localPull(localModel);
+    localProgress="Model installed successfully.";
+    localState=await window.caseClosedDevice.localStatus();
+  }catch(e){localError="Model download failed: "+(e?.message||"Unknown error");}
+  finally{localPullBusy=false;renderSmart();}
+}
+async function smartUseLocal(answer){
+  if(localBusy)return;
+  if(!window.caseClosedDevice?.localInvestigate){
+    localError="Local AI requires the installed Windows application.";
+    renderSmart();return;
+  }
+  if(!offlineSession){
+    const input=document.getElementById("smart-report");
+    if(input)smartReport=input.value.trim();
+    try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
+    catch(e){offlineError=e?.message||"Describe your problem first.";renderSmart();return;}
+    offlineStage="results";offlineSaved=false;verifiedChecks=[];
+    liveResult=null;liveAnswers=[];
+  }
+  if(answer){
+    liveAnswers.push({question:liveResult?.question||"Follow-up",answer});
+  }
+  localBusy=true;localError="";liveError="";renderSmart();
+  try{
+    const result=await window.caseClosedDevice.localInvestigate({
+      model:localModel,symptom:offlineSession.symptom,answers:liveAnswers,evidence:smartEvidence
+    });
+    liveResult=result;verifiedChecks=[];offlineError="";
+  }catch(e){
+    localError="Local Qwen3.5 investigation failed: "+(e?.message||"Unknown error")+
+      " Offline guidance remains available.";
+  }finally{localBusy=false;renderSmart();}
+}
 async function smartUseCloud(answer){
   if(liveBusy)return;
   const input=document.getElementById("smart-report");
@@ -168,7 +215,7 @@ function smartSave(outcome){
     status:outcome||"Investigated · not verified",
     findings:Object.entries(offlineSession.answers).map(([id,v])=>id+" — "+v),
     aiSummary:result.summary+" Likely direction: "+result.hypothesis.title+". "+result.hypothesis.reason,
-    verification:result.verification,analysisSource:liveResult?"Hosted AI (user-consented)":"Offline rules",verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,source:"Offline troubleshooting rules"
+    verification:result.verification,analysisSource:liveResult?(liveResult.mode==="local"?"Local Qwen3.5 ("+liveResult.model+")":"Hosted AI (user-consented)"):"Offline rules",verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,source:"Offline troubleshooting rules"
   };
   cases.unshift(item);save();offlineSaved=true;renderSmart();
 }
@@ -179,12 +226,29 @@ function renderSmart(){
     return;
   }
   let screen='<span class="micro">CASE CLOSED AI / OPEN AN INVESTIGATION</span><h1>What is going wrong?</h1>'+
-    '<p>Type your problem in your own words. Suggested starting points are optional. No API key, account, or model download is needed for guided troubleshooting.</p>';
+    '<p>Describe your problem in your own words. Case Closed AI can ask Qwen3.5 running locally in Ollama, or use the built-in offline troubleshooting guide. No customer API key is required.</p>';
   if(offlineStage==="intake"||!offlineSession){
     screen+='<section class="panel"><label for="smart-report"><b>Tell the investigator what is happening</b></label>'+
       '<textarea id="smart-report" class="field" maxlength="1400" placeholder="Example: My Wi-Fi disconnects every 10 minutes, but my phone is fine."></textarea>'+
       '<p class="small">Include when it started, what is affected, and any exact error text. Do not enter passwords or personal secrets.</p>'+
-      '<div class="panel" style="margin:14px 0"><h3>How would you like to investigate?</h3>'+
+      '<div class="panel" style="margin:14px 0"><h3>Local Qwen3.5 · Ollama</h3>'+
+      '<p class="small">Your typed problem and attached scan findings stay on this computer when you use local AI. Ollama must be installed and running.</p>'+
+      '<p class="small" role="status">'+offlineEscape(localState?.message||"Checking your local Ollama connection…")+'</p>'+
+      '<label class="micro" for="local-model">Select a Qwen3.5 model</label>'+
+      '<select id="local-model" class="field">'+
+        [["qwen3.5:2b","2B · smaller (~2.7–3.1 GB download)"],["qwen3.5:4b","4B · recommended starting point (~3.3–4 GB)"],["qwen3.5:9b","9B · more demanding (~6.6–7.6 GB)"]].map(x=>'<option value="'+x[0]+'" '+(localModel===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+
+      '</select>'+
+      '<p class="small">Selected model: '+offlineEscape(localModel)+(localState?.installed?.includes(localModel)?" · Installed":" · Not installed")+'</p>'+
+      '<div class="actions">'+
+        (!localState?.running?'<button class="btn secondary" id="local-install-ollama">Get Ollama for Windows</button>':
+          !localState?.installed?.includes(localModel)?
+          '<button class="btn secondary" id="local-download" '+(localPullBusy?'disabled':'')+'>'+(localPullBusy?'Downloading model…':'Download '+offlineEscape(localModel))+'</button>':
+          '<button class="btn" id="smart-local-begin" '+(localBusy?'disabled':'')+'>'+(localBusy?'Investigating locally…':'Investigate with Qwen3.5 →')+'</button>')+
+        '<button class="btn secondary" id="local-refresh">Check connection</button>'+
+      '</div>'+
+      (localProgress?'<p class="small" id="local-progress" role="status">'+offlineEscape(localProgress)+'</p>':'')+
+      '<p class="small">Local AI uses CPU/GPU and RAM. It does not run automatically in the background or make repairs.</p></div>'+
+      '<div class="panel" style="margin:14px 0"><h3>Other ways to investigate</h3>'+
       '<p class="small">'+(liveState?.available?'Live AI is connected and can understand descriptions outside the predefined guides.':'Offline guided checks are ready. '+offlineEscape(liveState?.message||'Checking whether online AI is available…'))+'</p>'+
       (liveState?.available?'<label class="choice"><input id="cloud-consent" type="checkbox"> I agree to send my problem description and explicitly attached observations to Case Closed AI’s online service. Do not include passwords or secrets.</label><button class="btn" id="smart-cloud-begin">Ask live AI →</button>':'')+
       '<button class="btn secondary" id="smart-begin">Get offline troubleshooting steps →</button></div>'+
@@ -204,7 +268,7 @@ function renderSmart(){
     }else{
       const report=smartLiveReport(offline.explain(offlineSession));
       screen+='<section class="panel"><span class="tag">'+(liveResult?'LIVE AI INVESTIGATION · USER APPROVED':'OFFLINE TROUBLESHOOTING · NO CLOUD TRANSFER')+'</span>'+
-        (liveBusy?'<p role="status">Investigating your description with live AI…</p>':'')+
+        (liveBusy?'<p role="status">Investigating with hosted AI…</p>':'')+(localBusy?'<p role="status">Qwen3.5 is investigating locally. This can take longer on a CPU-only PC…</p>':'')+
         (liveResult?'<p class="small">AI confidence: '+offlineEscape(liveResult.confidence)+'. This is not a confirmed diagnosis.</p>':'')+
         '<h2>'+offlineEscape(report.hypothesis.title)+'</h2>'+
         '<p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
@@ -243,7 +307,8 @@ function renderSmart(){
   }
   if(offlineError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(offlineError)+'</p>';
   if(liveError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(liveError)+'</p>';
-  screen+='<div class="footer">OFFLINE GUIDED TROUBLESHOOTING · ADAPTIVE QUESTIONS · REAL SCAN FINDINGS LABELED · NO API KEY REQUIRED</div>';
+  if(localError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(localError)+'</p>';
+  screen+='<div class="footer">QWEN3.5 VIA LOCAL OLLAMA · OFFLINE GUIDES · EVIDENCE SEPARATED FROM HYPOTHESES · NO CUSTOMER API KEY</div>';
   app.innerHTML=screen;
   const input=document.getElementById("smart-report");
   if(input)input.value=smartReport;
@@ -252,11 +317,35 @@ function renderSmart(){
     window.caseClosedDevice.cloudStatus().then(status=>{liveState=status;}).catch(()=>{liveState={available:false,message:"Online connection unavailable."};})
       .finally(()=>{if(route==="smart")renderSmart();});
   }
+  if(localState===null&&window.caseClosedDevice?.localStatus){
+    localState={running:false,installed:[],message:"Checking Ollama…"};
+    window.caseClosedDevice.localStatus().then(status=>{localState=status;})
+      .catch(()=>{localState={running:false,installed:[],message:"Cannot connect to Ollama."};})
+      .finally(()=>{if(route==="smart")renderSmart();});
+  }
+  const modelField=document.getElementById("local-model");
+  if(modelField)modelField.onchange=()=>{
+    localModel=modelField.value;
+    localStorage.setItem("caseClosedLocalModel",localModel);
+    localProgress="";localError="";renderSmart();
+  };
+  const localBegin=document.getElementById("smart-local-begin");
+  if(localBegin)localBegin.onclick=()=>smartUseLocal();
+  const localDownload=document.getElementById("local-download");
+  if(localDownload)localDownload.onclick=()=>smartPullLocal();
+  const localRefresh=document.getElementById("local-refresh");
+  if(localRefresh)localRefresh.onclick=()=>smartLocalStatus();
+  const ollamaInstall=document.getElementById("local-install-ollama");
+  if(ollamaInstall)ollamaInstall.onclick=()=>{
+    window.caseClosedDevice.openOllamaDownload().catch(e=>{
+      localError=e?.message||"Cannot open Ollama download page.";renderSmart();
+    });
+  };
   const cloudBegin=document.getElementById("smart-cloud-begin");
   if(cloudBegin)cloudBegin.onclick=()=>smartUseCloud();
   document.querySelectorAll("[data-cloud-answer]").forEach(btn=>btn.onclick=()=>{
     const value=liveResult?.options[Number(btn.dataset.cloudAnswer)];
-    if(value)smartUseCloud(value);
+    if(value){if(liveResult?.mode==="local")smartUseLocal(value);else smartUseCloud(value);}
   });
   const begin=document.getElementById("smart-begin");
   if(begin)begin.onclick=smartStart;
@@ -502,6 +591,14 @@ function showTutorial(step=0){
  document.getElementById("tour-next").focus();
 }
 
+if(window.caseClosedDevice?.onLocalProgress){
+  window.caseClosedDevice.onLocalProgress(progress=>{
+    const suffix=progress?.percent===null||progress?.percent===undefined?"":" · "+progress.percent+"%";
+    localProgress=(progress?.status||"Downloading model")+suffix;
+    const display=document.getElementById("local-progress");
+    if(display)display.textContent=localProgress;
+  });
+}
 render();
 if(!localStorage.getItem(TOUR_KEY))showTutorial(0);
 </script></body></html>
