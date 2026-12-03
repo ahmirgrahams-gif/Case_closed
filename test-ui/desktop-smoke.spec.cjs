@@ -4,8 +4,19 @@ const {pathToFileURL}=require("node:url");
 const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
 test.beforeEach(async ({page})=>{
   await page.addInitScript(()=>{
+    localStorage.setItem("caseClosedFirstRunTour_v1","done");
+    window.__cloudAvailable=false;
     window.caseClosedDevice={
       capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
+      cloudStatus:async()=>({configured:window.__cloudAvailable,available:window.__cloudAvailable,message:window.__cloudAvailable?"Live AI is online.":"Live AI not configured."}),
+      cloudInvestigate:async(payload)=>{
+        if(!payload.consent)throw new Error("Consent required");
+        return {mode:"live",summary:"Your laptop's connection is unstable when other devices remain online.",
+          likely_cause:"Likely device Wi-Fi driver or adapter issue",
+          why:"Only this computer drops and your phone remains connected, so the laptop's wireless adapter is a likely starting point.",
+          confidence:"moderate",steps:["Check the adapter status in Windows Settings.","Update using the computer manufacturer's official driver."],
+          verification:["Connect for longer than the usual drop interval."],question:"Did this start after a driver update?",options:["Yes","No"]};
+      },
       scan:async()=>({scannedAt:new Date().toISOString(),checks:[
         {id:"disk-0",title:"Storage (C:)",status:"attention",summary:"Storage is low",evidence:"5% free",nextStep:"Check Storage settings",source:"Win32_LogicalDisk"},
         {id:"memory",title:"Memory",status:"ok",summary:"Memory is available",evidence:"35% free",nextStep:"No action",source:"OS memory"}]}),
@@ -28,6 +39,36 @@ test.beforeEach(async ({page})=>{
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
   await page.goto(url);
   expect(errors).toEqual([]);
+});
+test("first launch tutorial is skippable and can be restarted from sidebar",async({page})=>{
+  await page.evaluate(()=>localStorage.removeItem("caseClosedFirstRunTour_v1"));
+  await page.reload();
+  await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
+  await expect(page.getByText("Meet your device detective.")).toBeVisible();
+  for(let i=0;i<5;i++)await page.locator("#tour-next").click();
+  await expect(page.getByText("Verify the fix, then close the case.")).toBeVisible();
+  await page.locator("#tour-next").click();
+  await expect(page.locator("#smart-report")).toBeVisible();
+  await page.locator('button[data-route="tour"]').click();
+  await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
+  await page.locator("#tour-skip").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+test("typed problem can reach live AI with explicit consent and get tailored steps",async({page})=>{
+  await page.evaluate(()=>{window.__cloudAvailable=true});
+  await page.locator('button[data-route="smart"]').click();
+  await expect(page.locator("#smart-cloud-begin")).toBeVisible();
+  await page.locator("#smart-report").fill("My laptop's Wi-Fi keeps cutting out but my phone works.");
+  await page.locator("#smart-cloud-begin").click();
+  await expect(page.getByText(/Select the consent checkbox/)).toBeVisible();
+  // A new case entry is still available, and explicitly agreeing enables an actual request.
+  await page.locator("#smart-restart").click();
+  await page.locator("#smart-report").fill("My laptop's Wi-Fi keeps cutting out but my phone works.");
+  await page.locator("#cloud-consent").check();
+  await page.locator("#smart-cloud-begin").click();
+  await expect(page.getByText("Likely device Wi-Fi driver or adapter issue")).toBeVisible();
+  await expect(page.getByText("AI FOLLOW-UP QUESTION")).toBeVisible();
+  await expect(page.getByText("Update using the computer manufacturer's official driver.")).toBeVisible();
 });
 test("typing your own symptom leads to relevant adaptive questions and specific steps",async ({page})=>{
   await page.getByRole("button",{name:/Describe your problem/i}).click();
