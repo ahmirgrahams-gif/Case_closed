@@ -91,7 +91,7 @@ const packs=[
 },
 {
  id:"thermal",name:"Overheating, high fan speed or heat",
- match:/\b(overheat|too hot|hot to touch|fan (?:is |keeps )?(?:loud|running)|temperature high|thermal thrott|burning smell)\b/i,
+ match:/\b(overheat(?:ing|s)?|too hot|hot to touch|fans? (?:are |is |keeps )?(?:loud|running)|temperature high|thermal thrott|burning smell)\b/i,
  questions:[question("when","When does it get hot?","Load-related heat and idle heat suggest different next checks.",[["idle","Even when nothing is open"],["load","During games or heavy work"],["startup","Immediately after turning it on"]]),
  question("warning","Has the computer shut itself off or shown a temperature warning?","Thermal shutdown requires extra caution.",[["yes","Yes, it shuts down or warns"],["no","No, it is just hot/noisy"],["unsure","Not sure"]])],
  guide:s=>({title:"Possible overheating or cooling problem",why:"Heat and fan noise can indicate heavy workload, blocked airflow or cooling trouble. Symptoms alone do not establish a failed component.",
@@ -103,7 +103,7 @@ const packs=[
 },
 {
  id:"storage",name:"Storage space or disk capacity",
- match:/\b(disk full|storage full|not enough (?:disk )?space|low disk|no space left|storage (?:almost )?full|c: drive (?:full|red)|free up space)\b/i,
+ match:/\b(disk full|storage full|not enough (?:disk )?space|low disk|no space left|storage (?:almost )?full|c: drive (?:is )?(?:full|red)|free up space)\b/i,
  questions:[question("scope","What is filling up?","Different drives and applications require different cleanup.",[["windows","The Windows C: drive"],["external","An external drive"],["unknown","I am not sure"]]),
  question("cause","Have you noticed large files or a recent installation?","This helps find safe removable content before considering system changes.",[["downloads","Large downloads or videos"],["install","After installing an app or update"],["unknown","No obvious cause"]])],
  guide:s=>({title:"Low storage capacity — identify the safe space consumers",why:"Windows needs sufficient free disk space for updates and temporary files. The exact source of used space must be confirmed before deleting anything.",
