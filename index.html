@@ -294,6 +294,7 @@ function renderAlerts(){
       (inspectedFile?'<div class="card" style="margin-top:18px"><div class="tag">LOCAL FILE · USER SELECTED</div><h3>'+html(inspectedFile.name)+'</h3>'+
         '<p class="small">'+html(inspectedFile.path)+'</p>'+
         '<p class="small">SHA-256: '+html(inspectedFile.sha256||'Not hashed (over size limit)')+'</p>'+
+        '<p class="small">Publisher signature: '+html(inspectedFile.signature?.status||'Unavailable')+(inspectedFile.signature?.signer?' · '+html(inspectedFile.signature.signer):'')+'</p>'+
         '<p><b>Why it was flagged for review:</b></p><ul class="steps">'+inspectedFile.reasons.map(x=>'<li>'+html(x)+'</li>').join('')+'</ul>'+
         '<p class="small">Classification: '+html(inspectedFile.classification)+'</p>'+
         '<div class="actions"><button class="btn secondary" id="file-hold" '+(!inspectedFile.canRecycle?'disabled':'')+'>Hold in review vault</button><button class="btn" id="file-recycle" '+(!inspectedFile.canRecycle?'disabled':'')+'>Move to Recycle Bin</button></div>'+
