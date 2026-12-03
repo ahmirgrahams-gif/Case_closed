@@ -26,7 +26,7 @@ chrome.runtime.onMessage.addListener((message,_sender,respond)=>{
    const observed=observeTrackerReferences();
    if(message.showMascot===true&&observed.length)showWarning({
      name:"Page tracking clue",reason:"This page includes references to: "+observed.map(x=>x.name).join(", ")+". Some requests may already be blocked by Shield.",
-     canceled:false
+     canceled:false,trackerInsight:true
    });
    respond({ok:true,observed,site:location.hostname});
   }catch(e){respond({ok:false,error:"Page inspection failed."});}
@@ -60,7 +60,12 @@ function showWarning(f){
  <div class="panel" role="alert"><div class="mascot" aria-hidden="true"><div class="file"></div><div class="face">••</div><div class="leg"></div><div class="leg r"></div></div>
  <div class="copy"><div class="kicker">CASE CLOSED SHIELD · DOWNLOAD REVIEW</div><div class="title" id="title">A download needs review</div><div class="detail" id="detail"></div>
  <div style="margin-top:10px"><button id="review">Review finding</button><button class="dismiss" id="dismiss">Dismiss</button></div></div></div>`;
- shadow.getElementById("title").textContent=f.canceled?"Download canceled by your Shield setting":"A download needs a closer look";
+ if(f.trackerInsight){
+   shadow.querySelector(".kicker").textContent="CASE CLOSED SHIELD · SITE PRIVACY";
+   shadow.getElementById("review").style.display="none";
+   shadow.getElementById("dismiss").textContent="Got it";
+ }
+ shadow.getElementById("title").textContent=f.trackerInsight?"Tracker references on this page":f.canceled?"Download canceled by your Shield setting":"A download needs a closer look";
  shadow.getElementById("detail").textContent=(f.name||"Download")+": "+(f.reason||"Review in the Shield activity log.");
  shadow.getElementById("review").addEventListener("click",()=>{
    chrome.runtime.sendMessage({type:"OPEN_ALERTS"}).catch(()=>{});
