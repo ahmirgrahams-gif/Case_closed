@@ -10,5 +10,8 @@ contextBridge.exposeInMainWorld("caseClosedDevice",Object.freeze({
   defenderHistory:()=>ipcRenderer.invoke("caseclosed:history"),
   inspectFile:()=>ipcRenderer.invoke("caseclosed:file-inspect"),
   recycleFile:()=>ipcRenderer.invoke("caseclosed:file-recycle"),
+  holdFile:()=>ipcRenderer.invoke("caseclosed:vault-hold"),
+  listHeldFiles:()=>ipcRenderer.invoke("caseclosed:vault-list"),
+  restoreHeldFile:id=>ipcRenderer.invoke("caseclosed:vault-restore",id),
   onShowPage:callback=>ipcRenderer.on("caseclosed:show-page",(_event,page)=>callback(page))
 }));
