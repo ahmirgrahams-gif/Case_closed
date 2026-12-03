@@ -1,5 +1,16 @@
 # Case Closed AI — Update Log
 
+## v0.8.0 — December 3, 2026 (Windows review build)
+- Fixed a renderer-script syntax failure that could stop the whole UI from loading and make buttons appear nonfunctional.
+- Added a built-in **Shield & website** hub in the sidebar and dashboard. It opens the unpacked extension folder and locally bundled website preview from the installed Windows application, with clear instructions for Chrome/Edge developer-mode installation.
+- Bundles `browser-extension/` and `site/` as real Windows installer resources instead of assuming that the user knows how to find them on GitHub.
+- Added a **Scan and attach findings** action inside typed investigations. Actual read-only OS measurements can be gathered, labeled with their source, and attached before Qwen3.5 or offline troubleshooting.
+- Kept **offline symptom-specific troubleshooting** as an independent path when Ollama is missing, the model is slow, or hosted AI is unconfigured. No cloud request is required for this path.
+- Loaded the support-scope validator as a compatible local script so it works with Electron's restrictive Content Security Policy and file-based renderer.
+- Expanded the first-run tutorial to show the companion extension, website and evidence-first workflow; added interaction tests for typed cases, evidence, companion actions and off-topic refusal.
+- This release remains an unsigned Windows review build, **not** a Windows Defender replacement or an independently validated antivirus.
+
+
 ## v0.7.0 — December 3, 2026 (desktop preview; hosted AI requires publisher setup)
 - Added a six-step, first-launch interactive tutorial: describe a problem, choose online/offline, scan, review alerts, verify the fix; users can skip and reopen it from **How it works** in the sidebar.
 - Added the desktop client for a **publisher-hosted online AI investigator**, with explicit per-case consent and no customer API keys. If unavailable, offline troubleshooting continues.
