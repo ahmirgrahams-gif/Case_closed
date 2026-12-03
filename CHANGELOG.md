@@ -1,5 +1,16 @@
 # Case Closed AI — Update Log
 
+## v0.5.0 — December 3, 2026
+
+- Replaced customer API-key intake with a no-key, offline, **symptom-first** troubleshooting flow.
+- Added starter prompts, relevant conditional follow-up questions, evidence-backed but tentative hypotheses, safe steps, and tests for the original symptom.
+- Preserved the original startup animation, Windows tray monitor, and real Defender integrations.
+- Added a first **Case Closed Shield** Chrome/Edge extension prototype with five published third-party tracker rules, configurable tracker toggle, personal domain blacklist, blocked-site warning and file-character branding.
+- Added creative product website under `docs/index.html` with animated investigation board, release descriptions and GitHub installer links.
+- Added initial unit/UI test coverage for typed investigations and browser domain rules.
+- Updated Windows installer packaging to include the offline rules engine.
+- **Limitations:** the offline investigator is a bounded rules system, not a generative language model; the browser shield does not yet perform malware URL reputation analysis, download scanning, or full tracking protection; this product does not replace Windows Defender.
+
 ## v0.5.0 — December 3, 2026 (development release)
 - Replaced the consumer-facing API-key form with a freeform symptom description, optional suggested starting points, and conditional offline follow-up questions.
 - Added basic evidence-aware troubleshooting explanations, safe action suggestions, and a verification checklist, with unknown root causes explicitly labeled as unconfirmed.
