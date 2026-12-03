@@ -60,10 +60,11 @@ async function provider(payload,env){
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
-  if(request.method==="GET"&&url.pathname==="/health")return json({service:"Case Closed AI",version:"0.7",ready:!!env.OPENAI_API_KEY});
+  if(request.method==="GET"&&url.pathname==="/health")return json({service:"Case Closed AI",version:"0.7",ready:!!(env.OPENAI_API_KEY&&env.REQUEST_LIMIT&&env.DAILY_USAGE)});
   if(request.method!=="POST"||url.pathname!=="/investigate")return json({error:"Not found"},404);
   if(!env.OPENAI_API_KEY)return json({error:"AI service is not configured yet"},503);
-  if((request.headers.get("content-length")||"").length>12)return json({error:"Invalid request size"},413);
+  const declaredLength=Number(request.headers.get("content-length")||0);
+  if(declaredLength>12500)return json({error:"Investigation is too long"},413);
   const raw=await request.text();
   if(raw.length>12500)return json({error:"Investigation is too long"},413);
   let body;
