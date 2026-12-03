@@ -7,7 +7,7 @@
   "scripts": {
     "start": "electron .",
     "build:win": "npm run icons && electron-builder --win nsis --x64 --publish never",
-    "test": "node --test test/*.test.cjs",
+    "test": "node --test test/*.test.cjs test/*.test.mjs",
     "icons": "node scripts/generate-icon.cjs",
     "test:ui": "playwright test",
     "test:shield": "node --test test/review-and-download.test.cjs test/offline-and-shield.test.cjs"
