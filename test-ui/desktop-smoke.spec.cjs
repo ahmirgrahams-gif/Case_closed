@@ -45,6 +45,37 @@ test("typing your own symptom leads to relevant adaptive questions and specific 
   await page.locator("#smart-notfixed").click();
   await expect(page.getByText("Saved to your local casebook.")).toBeVisible();
 });
+test("typed, previously unsupported Windows Update problem produces guidance before answers",async ({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  const report=page.locator("#smart-report");
+  await report.fill("Windows update fails at 90 percent with error 0x80070005.");
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
+  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
+  await expect(page.getByText("Open Settings → Windows Update")).toBeVisible();
+  await expect(page.getByText("OPTIONAL FOLLOW-UP")).toBeVisible();
+  await expect(page.getByText(/0x80070005/).first()).toBeVisible();
+});
+test("typing a novel Bluetooth symptom yields steps immediately and refines on answers",async ({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#smart-report").fill("My Bluetooth headset keeps disconnecting every five minutes.");
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("Possible Bluetooth device or adapter issue")).toBeVisible();
+  await expect(page.getByText("Recommended safe checks")).toHaveCount(0);
+  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
+  await page.locator('[data-answer-value="drop"]').click();
+  await expect(page.getByText("Bluetooth connection instability")).toBeVisible();
+});
+test("unknown typed symptom gives honest limitation and accepts extra free text",async ({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#smart-report").fill("The blue rectangle on my control panel emits a strange tone.");
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("Issue needs more investigation")).toBeVisible();
+  await expect(page.getByText(/not matched a specific troubleshooting guide/i)).toBeVisible();
+  await page.locator("#smart-more").fill("Actually I see a Windows blue screen stop code 0x0000007E.");
+  await page.locator("#smart-refine").click();
+  await expect(page.getByText("Windows stop error — investigate its exact code")).toBeVisible();
+});
 test("suggested starting point prefills issue and asks specific questions",async ({page})=>{
   await page.locator('button[data-route="smart"]').click();
   await page.locator('[data-starter="2"]').click();
