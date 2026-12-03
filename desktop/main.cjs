@@ -126,6 +126,46 @@ function refreshTray(){
     {label:"Quit Case Closed AI",click:()=>{quitting=true;monitor?.stop();app.quit();}}
   ]));
 }
+// Distribution shortcuts. The extension is offered unpacked for browser review;
+// install must be a user action in Chrome/Edge (we do not bypass browser security).
+const {shell}=require("electron");
+function companionFile(type){
+  const dir=app.isPackaged?process.resourcesPath:path.join(__dirname,"..");
+  if(type==="shield")return app.isPackaged?path.join(dir,"case-closed-shield"):path.join(dir,"browser-extension");
+  if(type==="preview")return app.isPackaged?path.join(dir,"website-preview","index.html"):path.join(dir,"site","index.html");
+  return null;
+}
+const COMPANION_URLS={
+  "website":"https://ahmirgrahams-gif.github.io/Case_closed/",
+  "github-site":"https://github.com/ahmirgrahams-gif/Case_closed/tree/main/site",
+  "shield-build":"https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/shield.yml",
+  "chrome-extensions":"chrome://extensions",
+  "edge-extensions":"edge://extensions"
+};
+ipcMain.handle("caseclosed:companion-action",async(_event,action)=>{
+  if(action==="shield"){
+    const folder=companionFile("shield");
+    if(!fs.existsSync(path.join(folder,"manifest.json")))throw Error("The Shield extension files are missing from this installation.");
+    const error=await shell.openPath(folder);
+    if(error)throw Error(error);
+    return {message:"Shield folder opened. In Chrome or Edge, enable Developer mode and choose Load unpacked, then select this folder."};
+  }
+  if(action==="preview"){
+    const filename=companionFile("preview");
+    if(!fs.existsSync(filename))throw Error("The offline website preview is not bundled with this installation.");
+    const error=await shell.openPath(filename);
+    if(error)throw Error(error);
+    return {message:"Opened bundled product website preview in your default browser. This is a local preview, not a publicly hosted website."};
+  }
+  if(!Object.hasOwn(COMPANION_URLS,action))throw Error("Unsupported shortcut.");
+  if(action==="chrome-extensions"||action==="edge-extensions"){
+    // Browser's internal URLs may not be supported by Windows Shell associations.
+    return {message:"Copy and paste "+COMPANION_URLS[action]+" into your browser address bar. Then enable Developer mode and choose Load unpacked."};
+  }
+  await shell.openExternal(COMPANION_URLS[action]);
+  return {message:action==="website"?"Opened the expected public website address. If GitHub Pages is not enabled, the site may not be published yet.":"Opened the project resource in your default browser."};
+});
+
 ipcMain.handle("caseclosed:capabilities",()=>diagnostics.getCapabilities());
 ipcMain.handle("caseclosed:ollama-status",()=>ollama.status());
 ipcMain.handle("caseclosed:ollama-investigate",(_event,payload)=>ollama.investigate(payload));
