@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'desktop/**', 'package.json', 'test/**', 'test-ui/**', 'playwright.config.cjs', '.github/workflows/validate.yml']
+    paths: ['index.html', 'src/**', 'browser-extension/**', 'desktop/**', 'package.json', 'test/**', 'test-ui/**', 'playwright.config.cjs', '.github/workflows/validate.yml']
 permissions:
   contents: read
 jobs:
