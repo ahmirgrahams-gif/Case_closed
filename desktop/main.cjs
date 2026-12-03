@@ -5,6 +5,7 @@ const fs=require("node:fs");
 const fsAsync=require("node:fs/promises");
 const diagnostics=require("./diagnostics.cjs");
 const cloudAI=require("./cloud-investigator.cjs");
+const ollama=require("./ollama-investigator.cjs");
 const {defenderHistory}=require("./defender-history.cjs");
 const fileReview=require("./file-review.cjs");
 const reviewVault=require("./quarantine.cjs");
@@ -126,6 +127,24 @@ function refreshTray(){
   ]));
 }
 ipcMain.handle("caseclosed:capabilities",()=>diagnostics.getCapabilities());
+ipcMain.handle("caseclosed:ollama-status",()=>ollama.status());
+ipcMain.handle("caseclosed:ollama-investigate",(_event,payload)=>ollama.investigate(payload));
+let pullingModel=false;
+ipcMain.handle("caseclosed:ollama-pull",async(event,model)=>{
+  if(pullingModel)throw Error("A Qwen3.5 download is already running.");
+  pullingModel=true;
+  try{
+    const sender=event.sender;
+    const result=await ollama.pull(model,progress=>{
+      if(!sender.isDestroyed())sender.send("caseclosed:ollama-progress",progress);
+    });
+    return result;
+  }finally{pullingModel=false;}
+});
+ipcMain.handle("caseclosed:ollama-install-help",()=>{
+  const {shell}=require("electron");
+  return shell.openExternal("https://ollama.com/download/windows");
+});
 ipcMain.handle("caseclosed:cloud-status",()=>cloudAI.health());
 ipcMain.handle("caseclosed:cloud-investigate",(_event,payload)=>cloudAI.investigate(payload));
 ipcMain.handle("caseclosed:scan",async(_event,options)=>{
