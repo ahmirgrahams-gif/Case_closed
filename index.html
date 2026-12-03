@@ -103,25 +103,26 @@ function renderScan(){
 
 
 let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false;
+let verifiedChecks=[],repeatScan=null,repeatScanning=false;
 function offlineEscape(value){return html(value||"");}
 function smartStart(){
   const raw=document.getElementById("smart-report");
   if(raw)smartReport=raw.value;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    offlineStage="questions";offlineError="";offlineSaved=false;
+    offlineStage="questions";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
   renderSmart();
 }
 function smartAnswer(questionId,value){
   try{
     CaseClosedOffline.answer(offlineSession,questionId,value);
-    if(!CaseClosedOffline.nextQuestion(offlineSession))offlineStage="results";
+    if(!CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="results";verifiedChecks=[];}
     offlineError="";
   }catch(e){offlineError=e.message||"Could not save your answer.";}
   renderSmart();
 }
-function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";renderSmart();}
+function smartRestart(){offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";verifiedChecks=[];repeatScan=null;renderSmart();}
 function smartSave(outcome){
   if(!offlineSession||offlineSaved)return;
   const result=CaseClosedOffline.explain(offlineSession);
@@ -131,7 +132,7 @@ function smartSave(outcome){
     status:outcome||"Investigated · not verified",
     findings:Object.entries(offlineSession.answers).map(([id,v])=>id+" — "+v),
     aiSummary:result.summary+" Likely direction: "+result.hypothesis.title+". "+result.hypothesis.reason,
-    verification:result.verification,source:"Offline troubleshooting rules"
+    verification:result.verification,verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,source:"Offline troubleshooting rules"
   };
   cases.unshift(item);save();offlineSaved=true;renderSmart();
 }
@@ -170,11 +171,13 @@ function renderSmart(){
         '<h3>What we know</h3><div class="timeline">'+Object.entries(offlineSession.answers).map(([key,value])=>'<div><b>'+offlineEscape(key.replace(/_/g," "))+'</b><p>'+offlineEscape(value)+'</p></div>').join('')+'</div>'+ 
         '<h3>Why this might be happening</h3><p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
         '<h3>What to do next (safest checks first)</h3><ol class="steps">'+report.steps.map((s,i)=>'<li><b>Check '+(i+1)+'.</b> '+offlineEscape(s)+'</li>').join('')+'</ol>'+
-        '<h3>Verify the original problem</h3><ol class="steps">'+report.verification.map(s=>'<li>'+offlineEscape(s)+'</li>').join('')+'</ol>'+
+        '<h3>Verify the original problem</h3><p class="small">Run these checks against the original symptom. Check each item only after actually testing it.</p>'+
+        '<div class="timeline">'+report.verification.map((s,i)=>'<label class="choice"><input type="checkbox" class="verify-step" data-verify-index="'+i+'" '+(verifiedChecks.includes(i)?'checked':'')+'> '+offlineEscape(s)+'</label>').join('')+'</div>'+
+        (offlineSession.evidence.length&&window.caseClosedDevice?.scan?'<div class="panel"><h3>Repeat the device health check</h3><p class="small">This compares measured results attached to your case against a new scan. It does not by itself verify the user-reported symptom.</p><button class="btn secondary" id="smart-recheck" '+(repeatScanning?'disabled':'')+'>'+(repeatScanning?'Rechecking…':'Run follow-up scan')+'</button>'+(repeatScan?'<p class="small">'+offlineEscape(repeatScan.summary)+'</p>':'')+'</div>':'')+
         (report.verified.length?'<h3>Actual device observations</h3>'+report.verified.map(x=>'<p class="small">'+offlineEscape(x.title)+': '+offlineEscape(x.summary)+' — '+offlineEscape(x.source)+'</p>').join(''):'')+
         '<p class="small">This is a tentative troubleshooting direction, not an AI diagnosis or proof of a fix. No changes are made automatically.</p>'+
         (offlineSaved?'<p role="status">Saved to your local casebook.</p>':
-          '<div class="actions"><button class="btn" id="smart-fixed">Yes, my original issue is resolved</button>'+
+          '<div class="actions"><button class="btn" id="smart-fixed" '+(report.verification.length&&!report.verification.every((_,i)=>verifiedChecks.includes(i))?'disabled':'')+'>My original issue passed these checks</button>'+
           '<button class="btn secondary" id="smart-notfixed">Still having the problem</button></div>')+
         '</section>';
     }
@@ -197,6 +200,28 @@ function renderSmart(){
   if(restart)restart.onclick=smartRestart;
   const next=offlineSession?offline.nextQuestion(offlineSession):null;
   if(next)document.querySelectorAll("[data-answer-value]").forEach(b=>b.onclick=()=>smartAnswer(next.id,b.dataset.answerValue));
+  document.querySelectorAll("[data-verify-index]").forEach(input=>input.onchange=()=>{
+    const i=Number(input.dataset.verifyIndex);
+    verifiedChecks=input.checked?[...new Set([...verifiedChecks,i])]:verifiedChecks.filter(x=>x!==i);
+    renderSmart();
+  });
+  const recheck=document.getElementById("smart-recheck");
+  if(recheck)recheck.onclick=async()=>{
+    if(repeatScanning)return;
+    repeatScanning=true;renderSmart();
+    try{
+      const fresh=await window.caseClosedDevice.scan({internet:false});
+      const original=offlineSession.evidence||[],before=original.filter(x=>x.status==="attention");
+      const matched=before.map(x=>({before:x,after:(fresh.checks||[]).find(y=>y.id===x.id)}));
+      const improved=matched.filter(x=>x.after?.status==="ok").length;
+      const unchanged=matched.filter(x=>x.after?.status==="attention").length;
+      const unknown=matched.filter(x=>!x.after||x.after.status==="unknown").length;
+      repeatScan={at:fresh.scannedAt,summary:matched.length?
+        "Previous attention findings: "+before.length+". Now above threshold: "+improved+"; still need attention: "+unchanged+"; unavailable: "+unknown+". This is one snapshot, not proof the original symptom is fixed.":
+        "Scan completed; no original attention finding matched a current result. Symptom verification still requires manual testing."};
+    }catch(e){offlineError="Follow-up scan failed: "+(e.message||"unknown error");}
+    finally{repeatScanning=false;renderSmart();}
+  };
   const fixed=document.getElementById("smart-fixed");
   if(fixed)fixed.onclick=()=>smartSave("Resolved by user · not independently tested");
   const notfixed=document.getElementById("smart-notfixed");
