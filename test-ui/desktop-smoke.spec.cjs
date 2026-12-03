@@ -8,6 +8,23 @@ test.beforeEach(async ({page})=>{
     window.__cloudAvailable=false;
     window.caseClosedDevice={
       capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
+      localStatus:async()=>window.__ollamaRunning===false?{running:false,installed:[],message:"Ollama is not running."}:
+        {running:true,installed:window.__ollamaInstalled?["qwen3.5:4b","qwen3.5:9b"]:[],
+        message:window.__ollamaInstalled?"Ollama and Qwen3.5 available.":"Ollama is running. Download Qwen3.5."},
+      localPull:async(model)=>{window.__ollamaInstalled=true;return {installed:true,model};},
+      localInvestigate:async payload=>{
+        if(!window.__ollamaInstalled)throw Error("Model not installed");
+        return {mode:"local",model:payload.model,
+          summary:"Your Wi-Fi problem may be specific to the Windows network adapter.",
+          likely_cause:"Possible laptop Wi-Fi adapter issue",
+          why:"The other devices work while this laptop drops the connection, which points toward a device-specific problem.",
+          confidence:"moderate",
+          steps:["Check your Wi-Fi adapter in Windows Settings.","Review manufacturer-approved driver updates."],
+          verification:["Stay connected longer than the usual five-minute dropout interval."],
+          question:"Does this happen on a different Wi-Fi network?",options:["Yes","No"]};
+      },
+      openOllamaDownload:async()=>{},
+      onLocalProgress:()=>()=>{},
       cloudStatus:async()=>({configured:window.__cloudAvailable,available:window.__cloudAvailable,message:window.__cloudAvailable?"Live AI is online.":"Live AI not configured."}),
       cloudInvestigate:async(payload)=>{
         if(!payload.consent)throw new Error("Consent required");
@@ -39,6 +56,29 @@ test.beforeEach(async ({page})=>{
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
   await page.goto(url);
   expect(errors).toEqual([]);
+});
+test("type a custom issue, download Qwen3.5, and receive grounded local AI guidance",async({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await expect(page.locator("#local-download")).toBeVisible();
+  await page.locator("#smart-report").fill("My laptop's Wi-Fi drops every five minutes, but my phone works.");
+  await page.locator("#local-download").click();
+  await expect(page.locator("#smart-local-begin")).toBeVisible();
+  await page.locator("#smart-local-begin").click();
+  await expect(page.getByText("Possible laptop Wi-Fi adapter issue")).toBeVisible();
+  await expect(page.getByText("Review manufacturer-approved driver updates.")).toBeVisible();
+  await expect(page.getByText("LOCAL AI INVESTIGATION")).toBeVisible();
+  await page.locator('[data-cloud-answer="0"]').click();
+  await expect(page.getByText("Possible laptop Wi-Fi adapter issue")).toBeVisible();
+});
+test("Ollama not running shows a real Windows install action, with offline fallback",async({page})=>{
+  await page.evaluate(()=>{window.__ollamaRunning=false;});
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#local-refresh").click();
+  await expect(page.locator("#local-install-ollama")).toBeVisible();
+  await expect(page.locator("#smart-begin")).toBeVisible();
+  await page.locator("#smart-report").fill("My Windows update gets stuck when installing.");
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
 });
 test("first launch tutorial is skippable and can be restarted from sidebar",async({page})=>{
   await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v1");});
