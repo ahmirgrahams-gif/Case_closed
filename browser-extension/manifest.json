@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Case Closed Shield",
-  "version": "0.6.0",
+  "version": "0.9.0",
   "description": "Browser download safety alerts, user-blacklisted website blocking and disclosed third-party tracker rules.",
   "permissions": [
     "storage",
     "declarativeNetRequest",
     "tabs",
-    "downloads"
+    "downloads",
+    "alarms"
   ],
   "background": {
     "service_worker": "background.js"
@@ -41,7 +42,8 @@
   ],
   "host_permissions": [
     "http://*/*",
-    "https://*/*"
+    "https://*/*",
+    "http://127.0.0.1/*"
   ],
   "content_scripts": [
     {
