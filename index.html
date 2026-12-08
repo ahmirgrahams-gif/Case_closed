@@ -558,6 +558,22 @@ function renderCompanion(){
 
 function renderUpdates(){
   const entries=[
+    {version:"0.9.0",date:"December 8, 2026",items:[
+      "Added a three-step browser Shield setup assistant with Chrome/Edge detection and correctly gated official store links.",
+      "Added a safe developer-preview installation path that opens the included Shield folder and browser extensions settings.",
+      "Added an opt-in six-digit local pairing code; the browser extension now verifies desktop connection with authenticated heartbeats.",
+      "Pairing credentials survive desktop restarts using encrypted Windows secure storage; the app never confuses browser detection with extension connection.",
+      "Added a first-run walkthrough shortcut to Shield setup, plus refreshed automated tests."
+    ]},
+    {version:"0.8.0",date:"December 3, 2026",items:[
+      "Fixed a renderer script error that prevented investigation buttons from working.",
+      "Added evidence-first Windows health checks and the local Qwen3.5 investigation option.",
+      "Bundled Shield and an offline product website preview with the Windows installer."
+    ]},
+    {version:"0.7.0",date:"December 3, 2026",items:[
+      "Added first-install walkthrough and backend integration for a publisher-hosted AI investigator.",
+      "The hosted AI still requires separate server provisioning; offline troubleshooting remains available."
+    ]},
     {version:"0.6.0",date:"December 3, 2026",items:[
       "Added browser download-risk warnings based on Chrome and Edge security verdicts, with an optional dangerous-download cancellation setting.",
       "Added a walking file mascot to browser download warnings and an explanation-focused download history.",
