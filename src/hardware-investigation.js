@@ -57,7 +57,17 @@
      verification:["Confirm normal power-on with the expected startup display.","Perform a normal shutdown and another start without repeating the failure."]})}
   ];
   const oldCreate=base.createSession.bind(base),oldDetect=base.detect.bind(base),oldAnswer=base.answer.bind(base),oldNext=base.nextQuestion.bind(base),oldExplain=base.explain.bind(base);
-  function match(text){return cases.find(c=>c.match.test(String(text||"")));}
+  function match(text){
+    const symptom=String(text||"");
+    // Everyday IT language: allow the symptom before OR after the device name.
+    if(/\b(ram|dimm|memory (?:stick|module))\b/i.test(symptom)&&
+      /\b(beeps?|beeping|added|installed|replaced|upgrade|not detected|not detecting|missing|won.t boot|doesn.t boot)\b/i.test(symptom))return cases[0];
+    if(/\b(ssd|hdd|hard drive|hard disk|nvme|m\.2|disk drive)\b/i.test(symptom)&&
+      /\b(does not detect|doesn.t detect|can.t detect|cannot detect|won.t detect|not detecting|not detected|not showing|not found|missing|disappeared|unrecognized|not recognized|failed)\b/i.test(symptom))return cases[2];
+    if(/\b(pc|computer|desktop|laptop|system|machine)\b/i.test(symptom)&&
+      /\b(will not turn on|does not turn on|doesn.t turn on|won.t turn on|will not start|won.t start|no power|dead|not powering on)\b/i.test(symptom))return cases[3];
+    return cases.find(c=>c.match.test(symptom));
+  }
   function detect(text){const found=match(text);return found?{id:found.id,name:found.name,confidence:"moderate",method:"Hardware symptom match"}:oldDetect(text);}
   function createSession(text,evidence){const s=oldCreate(text,evidence);s.profile=detect(s.symptom);s.caseClosedQuestions=[];return s;}
   function nextQuestion(s){
@@ -103,7 +113,28 @@
         else if(a.comparison==="yes")priority="A known-good outlet and compatible power source were already tested; internal hardware service may be needed.";
         else if(a.comparison==="no")priority="A known-good external power source has not been tested. Start with the non-invasive outlet and adapter checks.";
       }
-      return {summary:"These are possible causes, not confirmed hardware findings.",hypothesis:{title:g.title,reason:[priority,g.reason].filter(Boolean).join(" ")},alternatives:comparison.slice(0,4),steps:g.steps,verification:g.verification,verified:(s.evidence||[]).filter(e=>e.status==="attention"),supported:true,certainty:"Unconfirmed",source:"Hardware safety-first rules"};
+      const steps=g.steps.slice();
+      // Branches change the first action, not only a paragraph about the likely cause.
+      if(hardware.id==="no-signal-hardware"){
+        if(a.screen==="no"||a.computer==="no"){
+          steps[0]="First isolate power: check the computer and monitor power lights, approved adapters, accessible power switches and known-working wall outlets. Do not open a PSU, touch exposed wiring or continue if there is smoke or burning smell.";
+          steps[1]="If either device has no power, restore its safe external power connection before investigating HDMI, DisplayPort, drivers or graphics output.";
+          priority="One or both devices reportedly have no power. Start with power delivery, not an unproven video-cable fault. "+priority;
+          comparison=["Monitor or computer power supply / outlet fault","Possible display signal fault only after both devices power on"];
+        }else if(a.comparison==="yes"){
+          steps[0]="A different known-good cable, input or monitor worked. Start by identifying exactly which substitution restored the image; compare the original cable and selected monitor input before changing graphics drivers.";
+          steps[1]="With both devices safely powered off and unplugged before reconnecting hardware, inspect the original video cable and ports for damage. Replace a confirmed bad cable; do not force connectors.";
+          priority="A working alternative narrows the investigation toward the original signal cable, input or monitor. "+priority;
+          comparison=["Original cable, selected display input or connector issue","Graphics output or monitor failure if substitutions do not isolate it"];
+        }
+      }else if(hardware.id==="drive-hardware"&&a.location==="windows"){
+        steps[1]="The drive appears in BIOS/UEFI: inspect Windows Disk Management and Device Manager read-only first. Record whether it is offline, lacks a drive letter or has a controller error; do not initialize, format or repartition.";
+      }else if(hardware.id==="ram-hardware"&&a.test==="yes"){
+        steps[2]="The original/known-compatible RAM works. Compare the new RAM module's specifications with the motherboard's official supported-memory list before reseating or replacing anything.";
+      }else if(hardware.id==="power-hardware"&&a.response==="running"){
+        steps[1]="Because lights or fans remain on, check the external monitor's power/input and any POST indicator codes before concluding that the computer has no power.";
+      }
+      return {summary:"These are possible causes, not confirmed hardware findings.",hypothesis:{title:g.title,reason:[priority,g.reason].filter(Boolean).join(" ")},alternatives:comparison.slice(0,4),steps,verification:g.verification,verified:(s.evidence||[]).filter(e=>e.status==="attention"),supported:true,certainty:"Unconfirmed",source:"Hardware safety-first rules"};
     }
     const report=oldExplain(s);const fallback=[
       "Record the exact symptom and any error code before changing settings.",
