@@ -4,11 +4,18 @@ const {pathToFileURL}=require("node:url");
 const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
 test.beforeEach(async ({page})=>{
   await page.addInitScript(()=>{
-    if(!sessionStorage.getItem("test-show-tour"))localStorage.setItem("caseClosedFirstRunTour_v1","done");
+    if(!sessionStorage.getItem("test-show-tour"))localStorage.setItem("caseClosedFirstRunTour_v2","done");
     window.__cloudAvailable=false;
     window.caseClosedDevice={
       capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
       companionAction:async action=>({message:"Companion action: "+action+" opened."}),
+      shieldSetupStatus:async()=>({available:true,port:47863,
+        browsers:[{id:"chrome",label:"Google Chrome"},{id:"edge",label:"Microsoft Edge"}],
+        storeListings:{chrome:null,edge:null},paired:window.__shieldConnected?
+          [{browser:"chrome",extensionId:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",connected:true,lastSeen:new Date().toISOString()}]:[]}),
+      shieldNewCode:async()=>({code:"643211",expiresAt:new Date(Date.now()+300000).toISOString()}),
+      shieldOpenManager:async(browser)=>({message:"Opened "+browser+" extension settings."}),
+      shieldOpenStore:async(browser)=>({message:"Opened official "+browser+" listing."}),
       localStatus:async()=>window.__ollamaRunning===false?{running:false,installed:[],message:"Ollama is not running."}:
         {running:true,installed:window.__ollamaInstalled?["qwen3.5:4b","qwen3.5:9b"]:[],
         message:window.__ollamaInstalled?"Ollama and Qwen3.5 available.":"Ollama is running. Download Qwen3.5."},
@@ -70,13 +77,24 @@ test("typed issue can attach OS evidence and use reliable offline steps without 
   await expect(page.getByText("Storage is low").first()).toBeVisible();
   await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
 });
-test("Shield and website are accessible from the Windows dashboard and sidebar",async({page})=>{
+test("Shield setup assistant detects browsers, offers safe unpublished fallback and verifies pairing",async({page})=>{
   await page.locator("#shield-home").click();
-  await expect(page.getByText("Install the browser extension")).toBeVisible();
+  await expect(page.getByText("Choose your browser")).toBeVisible();
+  await expect(page.getByText(/Detected: Google Chrome, Microsoft Edge/)).toBeVisible();
+  await expect(page.getByText("Developer-preview installation")).toBeVisible();
+  await expect(page.locator("#shield-store")).toHaveCount(0);
   await expect(page.getByText("manifest.json")).toBeVisible();
-  await page.getByRole("button",{name:"Open Shield installation folder"}).click();
+  await page.locator("#shield-folder").click();
   await expect(page.getByText("Companion action: shield opened.")).toBeVisible();
-  await page.getByRole("button",{name:"Open bundled website preview"}).click();
+  await page.locator("#shield-manager").click();
+  await expect(page.getByText("Opened chrome extension settings.")).toBeVisible();
+  await page.locator("#shield-code").click();
+  await expect(page.getByText("643211")).toBeVisible();
+  await expect(page.getByText(/Not connected \(or browser closed\)/)).toBeVisible();
+  await page.evaluate(()=>{window.__shieldConnected=true});
+  await page.locator("#shield-check").click();
+  await expect(page.getByText(/Connected and recently checked in/)).toBeVisible();
+  await page.getByRole("button",{name:"Open website preview"}).click();
   await expect(page.getByText("Companion action: preview opened.")).toBeVisible();
   await page.locator('button[data-route="smart"]').click();
   await expect(page.locator("#smart-report")).toBeVisible();
@@ -111,8 +129,17 @@ test("Ollama not running shows a real Windows install action, with offline fallb
   await page.locator("#smart-begin").click();
   await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
 });
+test("first-run tutorial opens the Shield setup assistant directly",async({page})=>{
+ await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v2");});
+ await page.reload();
+ await expect(page.getByRole("dialog")).toBeVisible();
+ for(let i=0;i<5;i++)await page.locator("#tour-next").click();
+ await expect(page.getByText("Set up browser protection.")).toBeVisible();
+ await page.locator("#tour-open-shield").click();
+ await expect(page.getByText("Choose your browser")).toBeVisible();
+});
 test("first launch tutorial is skippable and can be restarted from sidebar",async({page})=>{
-  await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v1");});
+  await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v2");});
   await page.reload();
   await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
   await expect(page.getByText("Meet your device detective.")).toBeVisible();
