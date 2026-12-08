@@ -110,3 +110,28 @@ test("the actual extension client pairs with the desktop bridge and sends authen
   assert.ok(tokenStorage.get("caseClosedDesktopPairToken"));
  }finally{if(started)await bridge.stop();}
 });
+
+test("paired Shield resumes connection after app restart without re-entering a code",async()=>{
+ let saved=[];
+ const options={port:0,loadPairings:async()=>saved,savePairings:async values=>{saved=values;}};
+ const first=createBridge(options);const {port}=await first.start();
+ const post=async(bridgePort,path,body)=>{
+   const r=await fetch("http://127.0.0.1:"+bridgePort+path,{method:"POST",
+    headers:{"Content-Type":"application/json",Origin:ORIGIN},body:JSON.stringify(body)});
+   return {status:r.status,body:await r.json()};
+ };
+ let token;
+ try{
+   const code=first.newCode();
+   const pair=await post(port,"/pair",{code:code.code,browser:"chrome"});
+   assert.equal(pair.status,200);token=pair.body.token;
+   assert.equal(saved.length,1);
+ }finally{await first.stop();}
+ const second=createBridge(options);const open=await second.start();
+ try{
+   assert.equal(second.status().paired[0].connected,false,"never show connected until a new heartbeat");
+   const heartbeat=await post(open.port,"/heartbeat",{token});
+   assert.equal(heartbeat.status,200);
+   assert.equal(second.status().paired[0].connected,true);
+ }finally{await second.stop();}
+});
