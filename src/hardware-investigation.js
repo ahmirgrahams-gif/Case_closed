@@ -6,7 +6,7 @@
   "use strict";
   const q=(id,text,choices)=>({id,text,why:"This answer helps distinguish competing causes before suggesting a repair.",choices:choices.map(([value,label])=>({value,label}))});
   const cases=[
-    {id:"ram-hardware",name:"Memory / RAM not detected",match:/\b(ram|memory|dimm|memory stick)\b[\s\S]{0,95}\b(not detected|not recognized|missing|failed|failure|error|won.t boot|doesn.t boot|upgrade|new|installed|reseat|beep|black screen)\b|\b(not detected|not recognized|missing|bad|faulty)\b[\s\S]{0,50}\b(ram|memory|dimm)\b/i,
+    {id:"ram-hardware",name:"Memory / RAM not detected",match:/\b(ram|memory|dimm|memory stick)\b[\s\S]{0,95}\b(not detected|not detecting|not recognized|missing|failed|failure|error|won.t boot|doesn.t boot|upgrade|new|installed|reseat|beep|black screen)\b|\b(not detected|not detecting|not recognized|missing|bad|faulty)\b[\s\S]{0,50}\b(ram|memory|dimm)\b/i,
      questions:[
        q("boot","What happens when the computer starts?",[["no_post","Lights or fans run but no startup screen"],["boots","Windows starts, but RAM is missing"],["beeps","There are beeps or diagnostic lights"]]),
        q("change","Did the issue begin after installing or moving RAM?",[["yes","Yes, RAM was changed"],["no","No hardware change"],["unknown","Not sure"]]),
@@ -31,7 +31,7 @@
        "Test the monitor with another known-working device, or the computer with a known-working monitor. Record which combination displays an image.",
        "If there is still no picture before Windows loads, record motherboard diagnostic lights or beep codes and consult manufacturer hardware support; do not reset firmware blindly."],
      verification:["Confirm the expected image appears on the original monitor and input.","Restart and verify the signal persists."]})},
-    {id:"drive-hardware",name:"HDD / SSD not detected",match:/\b(ssd|hdd|hard drive|hard disk|nvme|m\.2|internal drive|disk drive|storage drive)\b[\s\S]{0,95}\b(not detected|not recognized|missing|disappeared|not showing|not found|won.t show|unallocated|failed|failure)\b|\b(no boot device|boot device not found|drive not detected|disk not detected)\b/i,
+    {id:"drive-hardware",name:"HDD / SSD not detected",match:/\b(ssd|hdd|hard drive|hard disk|nvme|m\.2|internal drive|disk drive|storage drive)\b[\s\S]{0,95}\b(not detected|not detecting|not recognized|missing|disappeared|not showing|not found|won.t show|unallocated|failed|failure)\b|\b(no boot device|boot device not found|drive not detected|disk not detected)\b/i,
      questions:[q("location","Where is the drive missing?",[["bios","Not listed in BIOS/UEFI"],["windows","In BIOS but not in Windows"],["sometimes","It disappears intermittently"]]),
        q("data","Does the drive contain important files that are not backed up?",[["yes","Yes, important files"],["no","No important files"],["unknown","Not sure"]]),
        q("hardware","Is this an internal SATA/NVMe drive or an external USB drive?",[["sata","Internal SATA"],["nvme","Internal NVMe/M.2"],["usb","External USB"]])],
