@@ -463,29 +463,89 @@ async function companionGo(action){
   }catch(error){companionNotice="Could not open this resource: "+(error.message||"Unknown error");}
   renderCompanion();
 }
+let shieldWizard=null,shieldPair=null,shieldWizardError="",shieldSelectedBrowser="chrome",shieldBusy=false;
+async function refreshShieldSetup(){
+  if(!window.caseClosedDevice?.shieldSetupStatus){
+    shieldWizard={available:false,browsers:[],paired:[],storeListings:{chrome:null,edge:null}};
+    shieldWizardError="Install Case Closed AI for Windows to detect browsers and verify Shield.";
+    if(route==="companion")renderCompanion();return;
+  }
+  try{
+    const result=await window.caseClosedDevice.shieldSetupStatus();
+    shieldWizard=result;shieldWizardError="";
+    if(!result.browsers?.some(b=>b.id===shieldSelectedBrowser)&&result.browsers?.length)
+      shieldSelectedBrowser=result.browsers[0].id;
+  }catch(e){shieldWizard={available:false,browsers:[],paired:[],storeListings:{chrome:null,edge:null}};shieldWizardError=e.message||"Could not detect browsers.";}
+  if(route==="companion")renderCompanion();
+}
+async function shieldWizardAction(action){
+  if(shieldBusy)return;
+  if(action==="refresh"){shieldWizard=null;renderCompanion();return;}
+  shieldBusy=true;shieldWizardError="";
+  try{
+    if(action==="pair"){
+      shieldPair=await window.caseClosedDevice.shieldNewCode();
+    }else if(action==="manager"){
+      const result=await window.caseClosedDevice.shieldOpenManager(shieldSelectedBrowser);
+      companionNotice=result.message||"Browser extensions page opened.";
+    }else if(action==="store"){
+      const result=await window.caseClosedDevice.shieldOpenStore(shieldSelectedBrowser);
+      companionNotice=result.message||"Official store page opened.";
+    }else if(action==="folder"){
+      await companionGo("shield");
+    }
+  }catch(e){shieldWizardError=e.message||"Setup action failed.";}
+  finally{shieldBusy=false;renderCompanion();}
+}
 function renderCompanion(){
-  app.innerHTML='<span class="micro">CASE CLOSED AI / PROTECTION COMPANIONS</span><h1>Browser Shield & website.</h1>'+
-    '<p>Your browser bodyguard is a separate extension. Install it once in Chrome or Edge, then use its toolbar icon to view site warnings, download signals and personal blacklist rules.</p>'+
-    '<section class="panel"><div class="topline"><div><span class="tag">CASE CLOSED SHIELD</span><h2>Install the browser extension</h2></div><span class="status">Developer preview</span></div>'+
-    '<ol class="steps"><li>Click <b>Open Shield installation folder</b> below. This is the extension directory included in the Windows app.</li>'+
-    '<li>Open Chrome and enter <code>chrome://extensions</code> or Edge and enter <code>edge://extensions</code>.</li>'+
-    '<li>Turn on <b>Developer mode</b>, select <b>Load unpacked</b>, and pick the Shield folder containing <code>manifest.json</code>.</li>'+
-    '<li>Pin <b>Case Closed Shield</b> to the toolbar. Click the mascot icon to control tracker rules, download warnings, and your own site blacklist.</li></ol>'+
-    '<div class="actions"><button class="btn" data-companion-action="shield">Open Shield installation folder</button>'+
-    '<button class="btn secondary" data-companion-action="shield-build">Open GitHub Shield downloads</button>'+
-    '<button class="btn secondary" data-companion-action="chrome-extensions">Chrome setup instructions</button>'+
-    '<button class="btn secondary" data-companion-action="edge-extensions">Edge setup instructions</button></div>'+
-    '<p class="small">Chromium browser security requires users to approve extension installation. Case Closed AI cannot silently install an extension or control all tabs. Shield is not a substitute for Defender or browser Safe Browsing.</p></section>'+
-    '<section class="panel"><span class="tag">PRODUCT WEBSITE</span><h2>See Case Closed AI on the web</h2>'+
-    '<p>The local website preview is included with your desktop installation and works without GitHub Pages. The public website requires GitHub Pages publishing to be enabled.</p>'+
-    '<div class="actions"><button class="btn" data-companion-action="preview">Open bundled website preview</button>'+
-    '<button class="btn secondary" data-companion-action="website">Try public website</button>'+
-    '<button class="btn secondary" data-companion-action="github-site">View website source</button></div></section>'+
-    '<section class="panel"><h2>How protection fits together</h2><p><b>Case Closed AI</b> checks selected Windows health indicators, explains user-reported symptoms and can use local Qwen3.5 for detailed troubleshooting. <b>Shield</b> adds browser-level rules for named trackers and user-blacklisted domains, plus browser-reported download warnings.</p>'+
-    '<p class="small">The browser add-on and the desktop app currently operate as separate components. They do not automatically share a live threat database or synchronize private activity, and neither is a stand-alone antivirus replacement.</p></section>'+
-    (companionNotice?'<p role="status" class="panel">'+html(companionNotice)+'</p>':'')+
-    '<div class="footer">BUNDLED SHIELD FILES · LOCAL WEBSITE PREVIEW · USER-CONTROLLED INSTALLATION</div>';
-  document.querySelectorAll("[data-companion-action]").forEach(button=>button.onclick=()=>companionGo(button.dataset.companionAction));
+  if(shieldWizard===null){
+    app.innerHTML='<span class="micro">CASE CLOSED AI / BROWSER PROTECTION</span><h1>Setting up Shield…</h1><p>Checking Chrome, Edge, and the desktop connection service.</p>';
+    refreshShieldSetup();return;
+  }
+  const browsers=Array.isArray(shieldWizard.browsers)?shieldWizard.browsers:[];
+  const detected=browsers.some(x=>x.id===shieldSelectedBrowser);
+  const storeUrl=shieldWizard.storeListings?.[shieldSelectedBrowser];
+  const connected=(shieldWizard.paired||[]).filter(x=>x.connected);
+  const selectedLabel=shieldSelectedBrowser==="edge"?"Microsoft Edge":"Google Chrome";
+  const isConnected=connected.some(x=>x.browser===shieldSelectedBrowser||x.browser==="unknown");
+  const currentLabel=!shieldWizard.available?"Unavailable: restart Case Closed AI":isConnected?"Connected and recently checked in":"Not connected (or browser closed)";
+  app.innerHTML='<span class="micro">CASE CLOSED AI / BROWSER PROTECTION SETUP</span><h1>Set up Case Closed Shield.</h1>'+
+    '<p>Find your browser, install Shield with browser approval, and verify its connection. Case Closed AI cannot silently install an extension, and it never turns off browser security.</p>'+
+    '<section class="panel"><div class="topline"><div><span class="tag">STEP 1 / DETECT BROWSER</span><h2>Choose your browser</h2></div><button class="btn secondary" id="shield-refresh">Detect again</button></div>'+
+    (browsers.length?'<p class="small">Detected: '+browsers.map(x=>html(x.label)).join(", ")+'</p>':
+      '<p role="status" class="small">Chrome or Edge was not detected in standard install folders. If installed elsewhere, you can still open the Shield folder and load it manually.</p>')+
+    '<div class="actions"><button class="btn '+(shieldSelectedBrowser==="chrome"?'':'secondary')+'" data-shield-browser="chrome">Chrome '+(browsers.some(x=>x.id==="chrome")?'✓':'')+'</button>'+
+    '<button class="btn '+(shieldSelectedBrowser==="edge"?'':'secondary')+'" data-shield-browser="edge">Edge '+(browsers.some(x=>x.id==="edge")?'✓':'')+'</button></div>'+
+    '<p class="small">Detection means a browser executable was found, not that Shield is installed.</p></section>'+
+    '<section class="panel"><span class="tag">STEP 2 / INSTALL SHIELD</span><h2>'+(storeUrl?'Get Shield in '+selectedLabel:'Developer-preview installation')+'</h2>'+
+    (storeUrl?'<p>An official listing is configured for '+selectedLabel+'. Your browser must still approve the extension.</p>'+
+      '<button class="btn" id="shield-store">Open official '+selectedLabel+' listing</button>':
+      '<p>Case Closed Shield is not published in the '+selectedLabel+' extension store yet. The unpacked developer build is included with this Windows installer.</p>'+
+      '<ol class="steps"><li>Open the included Shield extension folder.</li><li>Open '+selectedLabel+' extension management from the button below, or type <code>'+(shieldSelectedBrowser==="edge"?'edge://extensions':'chrome://extensions')+'</code> in your address bar.</li>'+
+      '<li>Turn on Developer mode and choose <b>Load unpacked</b>.</li><li>Select the folder containing <code>manifest.json</code>; approve the browser permissions.</li><li>Pin the Case Closed Shield icon in your browser toolbar.</li></ol>'+
+      '<div class="actions"><button class="btn" id="shield-folder">Open Shield folder</button>'+
+      '<button class="btn secondary" id="shield-manager" '+(!detected?'disabled':'')+'>Open '+selectedLabel+' extensions page</button></div>')+
+    '<p class="small">The browser extension cannot be force-installed on a personal computer. Do not disable Safe Browsing or Windows Defender.</p></section>'+
+    '<section class="panel"><div class="topline"><div><span class="tag">STEP 3 / CONNECT</span><h2>Verify the desktop connection</h2></div><span class="status">'+html(currentLabel)+'</span></div>'+
+    '<p>Open Shield from the browser toolbar. Generate a pairing code here, then enter it in Shield under <b>Connect to Case Closed AI</b>. A code expires after five minutes.</p>'+
+    (shieldPair?'<div class="card"><span class="tag">YOUR PAIRING CODE</span><h2 style="letter-spacing:.2em;font-family:Consolas,monospace">'+html(shieldPair.code)+'</h2><p class="small">Expires: '+html(new Date(shieldPair.expiresAt).toLocaleTimeString())+'</p></div>':'')+
+    '<div class="actions"><button class="btn" id="shield-code" '+(!shieldWizard.available?'disabled':'')+'>Generate pairing code</button>'+
+    '<button class="btn secondary" id="shield-check">Check connection</button></div>'+
+    (connected.length?'<p class="small">Verified active extension(s): '+connected.map(x=>html(x.browser==="edge"?"Edge":x.browser==="chrome"?"Chrome":"Chromium")+' · '+html(x.extensionId.slice(0,8))+'…').join("; ")+'</p>':
+      '<p class="small">No paired extension has checked in recently. The desktop does not assume installation merely from the browser being present.</p>')+
+    '<p class="small">The link exchanges only a one-time pairing code and an authenticated heartbeat on 127.0.0.1. It does not send browsing history, downloaded files, or page content.</p></section>'+
+    '<section class="panel"><span class="tag">HELP & WEBSITE</span><h2>Find the product and documentation</h2>'+
+    '<p>View the locally bundled website even if the public website is not published yet.</p>'+
+    '<div class="actions"><button class="btn secondary" data-companion-action="preview">Open website preview</button>'+
+    '<button class="btn secondary" data-companion-action="website">Public website</button>'+
+    '<button class="btn secondary" data-companion-action="shield-build">Shield release files</button></div></section>'+
+    (shieldWizardError?'<p class="panel" role="alert">'+html(shieldWizardError)+'</p>':'')+
+    (companionNotice?'<p class="panel" role="status">'+html(companionNotice)+'</p>':'')+
+    '<div class="footer">SHIELD SETUP ASSISTANT · EXPLICIT BROWSER APPROVAL · VERIFIED HEARTBEAT</div>';
+  document.querySelectorAll("[data-shield-browser]").forEach(btn=>btn.onclick=()=>{shieldSelectedBrowser=btn.dataset.shieldBrowser;shieldPair=null;renderCompanion();});
+  document.querySelectorAll("[data-companion-action]").forEach(btn=>btn.onclick=()=>companionGo(btn.dataset.companionAction));
+  const actions=[["shield-refresh","refresh"],["shield-folder","folder"],["shield-manager","manager"],["shield-store","store"],["shield-code","pair"],["shield-check","refresh"]];
+  actions.forEach(([id,action])=>{const btn=document.getElementById(id);if(btn)btn.onclick=()=>shieldWizardAction(action);});
 }
 
 function renderUpdates(){
