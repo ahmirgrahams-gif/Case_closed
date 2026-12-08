@@ -66,6 +66,15 @@ test.beforeEach(async ({page})=>{
   expect(errors).toEqual([]);
 });
 
+async function finishDiagnosticQuestions(page){
+  for(let i=0;i<3;i++){
+    const choices=page.locator('[data-answer-value]');
+    await expect(choices.first()).toBeVisible();
+    await choices.first().click();
+  }
+  await expect(page.locator('[data-answer-value]')).toHaveCount(0);
+}
+
 test("typed issue can attach OS evidence and use reliable offline steps without Qwen3.5",async({page})=>{
   await page.locator('button[data-route="smart"]').click();
   await page.locator("#smart-report").fill("My laptop is very slow when I open programs.");
@@ -75,7 +84,8 @@ test("typed issue can attach OS evidence and use reliable offline steps without 
   await page.locator("#smart-begin").click();
   await expect(page.getByText("Actual measurements attached to this case")).toBeVisible();
   await expect(page.getByText("Storage is low").first()).toBeVisible();
-  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
+  await finishDiagnosticQuestions(page);
+  await expect(page.getByText("Six troubleshooting steps (in order)")).toBeVisible();
 });
 test("Shield setup assistant detects browsers, offers safe unpublished fallback and verifies pairing",async({page})=>{
   await page.locator("#shield-home").click();
@@ -113,6 +123,8 @@ test("type a custom issue, download Qwen3.5, and receive grounded local AI guida
   await page.locator("#local-download").click();
   await expect(page.locator("#smart-local-begin")).toBeVisible();
   await page.locator("#smart-local-begin").click();
+  await finishDiagnosticQuestions(page);
+  await page.locator("#smart-local-begin").click();
   await expect(page.getByText("Possible laptop Wi-Fi adapter issue")).toBeVisible();
   await expect(page.getByText("Review manufacturer-approved driver updates.")).toBeVisible();
   await expect(page.getByText(/LOCAL QWEN3\.5 INVESTIGATION/)).toBeVisible();
@@ -127,6 +139,7 @@ test("Ollama not running shows a real Windows install action, with offline fallb
   await expect(page.locator("#smart-begin")).toBeVisible();
   await page.locator("#smart-report").fill("My Windows update gets stuck when installing.");
   await page.locator("#smart-begin").click();
+  await finishDiagnosticQuestions(page);
   await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
 });
 test("first-run tutorial opens the Shield setup assistant directly",async({page})=>{
@@ -157,10 +170,12 @@ test("typed problem can reach live AI with explicit consent and get tailored ste
   await expect(page.locator("#smart-cloud-begin")).toBeVisible();
   await page.locator("#smart-report").fill("My laptop's Wi-Fi keeps cutting out but my phone works.");
   await page.locator("#smart-cloud-begin").click();
-  await expect(page.getByText(/Select the consent checkbox/)).toBeVisible();
+  await expect(page.getByText(/QUESTION 1 OF 3/)).toBeVisible();
   // A new case entry is still available, and explicitly agreeing enables an actual request.
   await page.locator("#smart-restart").click();
   await page.locator("#smart-report").fill("My laptop's Wi-Fi keeps cutting out but my phone works.");
+  await page.locator("#smart-cloud-begin").click();
+  await finishDiagnosticQuestions(page);
   await page.locator("#cloud-consent").check();
   await page.locator("#smart-cloud-begin").click();
   await expect(page.getByText("Likely device Wi-Fi driver or adapter issue")).toBeVisible();
@@ -177,41 +192,43 @@ test("typing your own symptom leads to relevant adaptive questions and specific 
   await page.locator('[data-answer-value="only"]').click();
   await expect(page.getByText("Does the computer disconnect on another Wi-Fi network too?")).toBeVisible();
   await page.locator('[data-answer-value="all"]').click();
+  await page.locator('[data-answer-value]').first().click();
   await expect(page.getByText("Possible computer Wi-Fi adapter or driver issue")).toBeVisible();
-  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
+  await expect(page.getByText("Six troubleshooting steps (in order)")).toBeVisible();
   await expect(page.getByText("Verify the original problem")).toBeVisible();
   await page.locator("#smart-notfixed").click();
   await expect(page.getByText("Saved to your local casebook.")).toBeVisible();
 });
-test("typed, previously unsupported Windows Update problem produces guidance before answers",async ({page})=>{
+test("typed Windows Update problem produces guidance after three questions",async ({page})=>{
   await page.locator('button[data-route="smart"]').click();
   const report=page.locator("#smart-report");
   await report.fill("Windows update fails at 90 percent with error 0x80070005.");
   await page.locator("#smart-begin").click();
   await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
-  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
-  await expect(page.getByText("Open Settings → Windows Update")).toBeVisible();
-  await expect(page.getByText("OPTIONAL FOLLOW-UP")).toBeVisible();
+  await expect(page.getByText("Six troubleshooting steps (in order)")).toBeVisible();
+  await expect(page.getByText(/Open Settings → Windows Update/)).toBeVisible();
   await expect(page.getByText(/0x80070005/).first()).toBeVisible();
 });
-test("typing a novel Bluetooth symptom yields steps immediately and refines on answers",async ({page})=>{
+test("typing a novel Bluetooth symptom asks three questions before cause",async ({page})=>{
   await page.locator('button[data-route="smart"]').click();
   await page.locator("#smart-report").fill("My Bluetooth headset keeps disconnecting every five minutes.");
   await page.locator("#smart-begin").click();
-  await expect(page.getByText("Possible Bluetooth device or adapter issue")).toBeVisible();
-  await expect(page.getByText("Recommended safe checks")).toHaveCount(0);
-  await expect(page.getByText("What to do next (safest checks first)")).toBeVisible();
+  await expect(page.getByText(/QUESTION 1 OF 3/)).toBeVisible();
   await page.locator('[data-answer-value="drop"]').click();
+  await page.locator('[data-answer-value]').first().click();
+  await page.locator('[data-answer-value]').first().click();
   await expect(page.getByText("Bluetooth connection instability")).toBeVisible();
 });
 test("unknown typed symptom gives honest limitation and accepts extra free text",async ({page})=>{
   await page.locator('button[data-route="smart"]').click();
   await page.locator("#smart-report").fill("My computer has an unusual problem: a blue rectangle emits a strange tone.");
   await page.locator("#smart-begin").click();
+  await finishDiagnosticQuestions(page);
   await expect(page.getByText("Issue needs more investigation")).toBeVisible();
   await expect(page.getByText(/not matched a specific troubleshooting guide/i)).toBeVisible();
   await page.locator("#smart-more").fill("Actually I see a Windows blue screen stop code 0x0000007E.");
   await page.locator("#smart-refine").click();
+  await finishDiagnosticQuestions(page);
   await expect(page.getByText("Windows stop error — investigate its exact code")).toBeVisible();
 });
 test("suggested starting point prefills issue and asks specific questions",async ({page})=>{
@@ -244,6 +261,7 @@ test("verification checklist must be completed before a case can be marked resol
   await page.locator('#smart-begin').click();
   await page.locator('[data-answer-value="all"]').click();
   await page.locator('[data-answer-value="wifi"]').click();
+  await page.locator('[data-answer-value]').first().click();
   await expect(page.locator('#smart-fixed')).toBeDisabled();
   const steps=page.locator('.verify-step');
   const count=await steps.count();
@@ -270,3 +288,22 @@ test("update log and casebook are navigable",async ({page})=>{
   await page.locator("#newcase").click();
   await expect(page.locator("#smart-report")).toBeVisible();
 });
+for(const [problem,match] of [
+ ["My computer is not detecting RAM after an upgrade.",/reseat the RAM/i],
+ ["My computer is not detecting my internal SSD drive.",/format/i],
+ ["My monitor says no signal but the computer is powered on.",/video cable/i],
+ ["My desktop PC won't turn on and has no power.",/unplug/i]
+]){
+ test("hardware UI case: "+problem,async({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#smart-report").fill(problem);
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("QUESTION 1 OF 3")).toBeVisible();
+  await finishDiagnosticQuestions(page);
+  await expect(page.getByText("Possible causes being compared")).toBeVisible();
+  await expect(page.locator(".steps li").filter({hasText:match}).first()).toBeVisible();
+  await expect(page.getByText("Six troubleshooting steps (in order)")).toBeVisible();
+  const ordered=page.getByText("Six troubleshooting steps (in order)").locator("xpath=following-sibling::ol[1]/li");
+  await expect(ordered).toHaveCount(6);
+ });
+}
