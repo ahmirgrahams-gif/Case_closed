@@ -28,7 +28,7 @@
      verification:(report.verification||[]).map((task,i)=>({task:clean(task),checked:checked.includes(i)})),
      evidence,
      repeatScanSummary:clean(meta.repeatScanSummary||""),
-     notes:clean(meta.notes||""),
+     notes:clean(meta.notes||""),attemptedSteps:Array.isArray(meta.attemptedSteps)?meta.attemptedSteps.slice():[],
      caveat:"Observed OS measurements are separate from user-reported symptoms. Possible causes are not verified repairs. No automatic fixes were applied."
    };
  }
@@ -43,7 +43,7 @@
      steps:Array.isArray(item.steps)?item.steps.map(clean):[],
      verification:Array.isArray(item.verification)?item.verification.map((task,i)=>({task:clean(task),checked:(item.verificationChecks||[]).includes(i)})):[],
      evidence:Array.isArray(item.evidence)?item.evidence:[],
-     repeatScanSummary:clean(item.repeatScanSummary||""),notes:clean(item.notes||""),
+     repeatScanSummary:clean(item.repeatScanSummary||""),notes:clean(item.notes||""),attemptedSteps:Array.isArray(item.attemptedSteps)?item.attemptedSteps.slice():[],
      caveat:"This report contains user-provided information and may include personal data. Causes are hypotheses, not validated diagnoses."
    };
  }
@@ -56,7 +56,8 @@
      ...lines("DIAGNOSTIC ANSWERS",t.questions),"",
      ...lines("POSSIBLE CAUSES (NOT CONFIRMED)",t.possibilities),"",
      "REASONING",clean(t.reasoning),"",
-     ...lines("TROUBLESHOOTING ACTIONS - IN ORDER",t.steps),"",
+     "SIX STAGES / TROUBLESHOOTING ACTIONS - IN ORDER",
+     ...((t.steps||[]).length?t.steps.map((step,i)=>"  "+(i+1)+". "+(["Identify","Protect","Isolate","Test","Apply fix","Verify"][i]||"Investigate")+" ["+((t.attemptedSteps||[]).includes(i)?"TRIED":"NOT RECORDED AS TRIED")+"]: "+clean(step)):["  No actions recorded."]),"",
      "VERIFICATION CHECKLIST",
      ...((t.verification||[]).length?t.verification.map(v=>(v.checked?"  [x] ":"  [ ] ")+clean(v.task)):["  No verification recorded."]),"",
      "DEVICE EVIDENCE (READ-ONLY OS OBSERVATIONS)",
