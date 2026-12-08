@@ -3,6 +3,10 @@ const {contextBridge,ipcRenderer}=require("electron");
 contextBridge.exposeInMainWorld("caseClosedDevice",Object.freeze({
   capabilities:()=>ipcRenderer.invoke("caseclosed:capabilities"),
   companionAction:action=>ipcRenderer.invoke("caseclosed:companion-action",action),
+  shieldSetupStatus:()=>ipcRenderer.invoke("caseclosed:shield-setup-status"),
+  shieldNewCode:()=>ipcRenderer.invoke("caseclosed:shield-pair-code"),
+  shieldOpenManager:browser=>ipcRenderer.invoke("caseclosed:shield-open-manager",browser),
+  shieldOpenStore:browser=>ipcRenderer.invoke("caseclosed:shield-open-store",browser),
   localStatus:()=>ipcRenderer.invoke("caseclosed:ollama-status"),
   localInvestigate:payload=>ipcRenderer.invoke("caseclosed:ollama-investigate",payload),
   localPull:model=>ipcRenderer.invoke("caseclosed:ollama-pull",model),
