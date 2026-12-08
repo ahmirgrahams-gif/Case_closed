@@ -319,7 +319,7 @@ test("technician can export ticket and re-export saved case",async({page})=>{
  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#smart-download-ticket").click()]);
  expect(download.suggestedFilename()).toContain(".txt");
  const exported=await require("node:fs/promises").readFile(await download.path(),"utf8");
- expect(exported).toContain("SIX");
+ expect(exported).toContain("TROUBLESHOOTING ACTIONS - IN ORDER");
  expect(exported).toContain("Verified DIMM seating");
  expect(exported).toContain("POSSIBLE CAUSES");
  expect((exported.match(/  [1-6]\\. /g)||[]).length).toBeGreaterThanOrEqual(6);
