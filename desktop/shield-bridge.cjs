@@ -39,9 +39,10 @@ function createBridge({port=PORT,now=()=>Date.now(),randomBytes=crypto.randomByt
     const extensionId=origin.slice("chrome-extension://".length);
     if(req.url==="/pair"){
       if(now()<blockedUntil){json(res,429,{error:"Pairing attempts temporarily limited."},origin);return;}
-      if(!code||now()>expiry||!body||typeof body.code!=="string"||!crypto.timingSafeEqual(
-        Buffer.from(body.code.padEnd(8,"_").slice(0,8)),Buffer.from(String(code).padEnd(8,"_").slice(0,8))
-      )){
+      if(!code||now()>expiry||!body||typeof body.code!=="string"||
+        !/^\d{6}$/.test(body.code)||!crypto.timingSafeEqual(
+          Buffer.from(body.code),Buffer.from(String(code))
+        )){
         failures++;
         if(failures>=5){blockedUntil=now()+60000;failures=0;}
         json(res,401,{error:"Incorrect or expired pairing code."},origin);return;
