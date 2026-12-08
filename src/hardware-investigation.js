@@ -83,7 +83,28 @@
   function explain(s){
     if(nextQuestion(s))return {summary:"Answer the three diagnostic questions before seeing possible causes.",hypothesis:{title:"Collecting evidence",reason:"The case needs three observations before comparing possible causes."},steps:[],verification:[],verified:[],supported:false,pendingQuestions:true};
     const hardware=cases.find(c=>c.id===s?.profile?.id);
-    if(hardware){const g=hardware.guide(s);return {summary:"These are possible causes, not confirmed hardware findings.",hypothesis:{title:g.title,reason:g.reason},alternatives:g.alternatives,steps:g.steps,verification:g.verification,verified:(s.evidence||[]).filter(e=>e.status==="attention"),supported:true,certainty:"Unconfirmed",source:"Hardware safety-first rules"};}
+    if(hardware){
+      const g=hardware.guide(s),a=s.answers||{};
+      let priority="",comparison=g.alternatives.slice();
+      if(hardware.id==="ram-hardware"){
+        if(a.test==="yes")priority="The original or single known-compatible module works, so focus on the changed module's compatibility and seating before declaring the motherboard faulty.";
+        else if(a.boot==="beeps")priority="Record the model-specific POST beep or diagnostic light pattern. It cannot be interpreted reliably without the manufacturer code chart.";
+        else if(a.change==="no")priority="There was no reported recent RAM change, so a loose upgrade is not established; include module and slot failure in the investigation.";
+      }else if(hardware.id==="drive-hardware"){
+        if(a.location==="windows"){priority="The drive is reported in BIOS/UEFI but absent in Windows. Investigate Windows disk/controller visibility before touching internal hardware.";comparison=["Windows controller/driver, offline disk or partition visibility issue",...comparison];}
+        if(a.location==="bios")priority="The drive is absent from BIOS/UEFI, which makes Windows drive-letter repairs unlikely to help. Check supported connection and controller detection first.";
+        if(a.data==="yes")priority+=" IMPORTANT: The user reported unbacked-up files. Avoid initialization, formatting and write-heavy tests; recommend data recovery when appropriate.";
+      }else if(hardware.id==="no-signal-hardware"){
+        if(a.computer==="no"){priority="The computer does not appear to power on. Investigate power delivery first rather than blaming the video cable.";comparison=["Computer power or startup failure",...comparison];}
+        else if(a.screen==="no"){priority="The monitor menu/power indicator does not work. Test monitor power and outlet before troubleshooting graphics drivers.";comparison=["Monitor or monitor power failure",...comparison];}
+        else if(a.comparison==="yes")priority="A known-good alternative works; compare the original cable, input and monitor before replacing graphics hardware.";
+      }else if(hardware.id==="power-hardware"){
+        if(a.response==="running"){priority="The computer reports sustained fans or lights but no image. This may be a display/POST issue rather than total loss of power.";comparison=["Display path or POST failure",...comparison];}
+        else if(a.comparison==="yes")priority="A known-good outlet and compatible power source were already tested; internal hardware service may be needed.";
+        else if(a.comparison==="no")priority="A known-good external power source has not been tested. Start with the non-invasive outlet and adapter checks.";
+      }
+      return {summary:"These are possible causes, not confirmed hardware findings.",hypothesis:{title:g.title,reason:[priority,g.reason].filter(Boolean).join(" ")},alternatives:comparison.slice(0,4),steps:g.steps,verification:g.verification,verified:(s.evidence||[]).filter(e=>e.status==="attention"),supported:true,certainty:"Unconfirmed",source:"Hardware safety-first rules"};
+    }
     const report=oldExplain(s);const fallback=[
       "Record the exact symptom and any error code before changing settings.",
       "Confirm the affected device, application or connection and check for visible damage.",
