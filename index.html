@@ -230,9 +230,11 @@ async function smartUseCloud(answer){
 }
 function smartLiveReport(report){
  if(!liveResult)return report;
- return {summary:liveResult.summary,hypothesis:{title:liveResult.likely_cause||"More investigation needed",reason:liveResult.why},
-  steps:liveResult.steps,verification:liveResult.verification,verified:offlineSession.evidence.filter(e=>e.status==="attention"),
-  contextClues:[],supported:true,confidence:liveResult.confidence};
+ const hardware=/^(ram-hardware|drive-hardware|no-signal-hardware|power-hardware)$/.test(offlineSession?.profile?.id||"");
+ const steps=hardware?report.steps:[...(liveResult.steps||[]),...(report.steps||[])].filter((x,i,a)=>a.indexOf(x)===i).slice(0,6);
+ return {summary:liveResult.summary,hypothesis:{title:hardware?report.hypothesis.title:liveResult.likely_cause||"More investigation needed",reason:hardware?report.hypothesis.reason:liveResult.why},
+  alternatives:report.alternatives,steps,verification:hardware?report.verification:(liveResult.verification||report.verification),verified:offlineSession.evidence.filter(e=>e.status==="attention"),
+  contextClues:report.contextClues||[],supported:true,confidence:liveResult.confidence};
 }
 function smartSave(outcome){
   if(!offlineSession||offlineSaved)return;
@@ -328,6 +330,11 @@ function renderSmart(){
         (offlineSaved?'<p role="status">Saved to your local casebook.</p>':
           '<div class="actions"><button class="btn" id="smart-fixed" '+(report.verification.length&&!report.verification.every((_,i)=>verifiedChecks.includes(i))?'disabled':'')+'>My original issue passed these checks</button>'+
           '<button class="btn secondary" id="smart-notfixed">Still having the problem</button></div>')+
+        '</section>';
+      screen+='<section class="panel"><h3>Optional AI explanation after three questions</h3>'+
+        '<p class="small">Offline troubleshooting remains available. AI answers do not confirm hardware failures.</p>'+
+        (localState?.running&&localState?.installed?.includes(localModel)?'<button class="btn secondary" id="smart-local-begin" '+(localBusy?'disabled':'')+'>Ask local Qwen3.5</button>':'')+
+        (liveState?.available?'<label class="choice"><input id="cloud-consent" type="checkbox"> I agree to send the case description and attached observations to the hosted AI service.</label><button class="btn secondary" id="smart-cloud-begin" '+(liveBusy?'disabled':'')+'>Ask hosted AI</button>':'')+
         '</section>';
       if(liveResult?.question){
         screen+='<section class="panel"><span class="tag">AI FOLLOW-UP QUESTION</span><h2>'+offlineEscape(liveResult.question)+'</h2>'+
