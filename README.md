@@ -2,7 +2,23 @@
 
 **Don't guess. Investigate.** A Windows diagnostic and troubleshooting app with a detective-themed evidence board, background alerts, and a companion browser extension in development. The product is a prototype—not a replacement for Microsoft Defender or other dedicated anti-malware products.
 
-## What's in v0.8.0
+## What's in v0.9.0
+
+### Browser Shield setup assistant (new in v0.9.0)
+
+In the installed Windows desktop application, open **Shield & website**. The new three-step assistant:
+
+1. Detects Google Chrome and Microsoft Edge in their usual Windows installation folders. Detection alone does **not** mean the extension is installed.
+2. Offers the appropriate official store installation page **only when a real listing URL is configured** in `desktop/shield-stores.json`. Until then, click **Open Shield folder**, open the detected browser's extension manager, enable Developer mode and choose **Load unpacked**. Select the folder containing `manifest.json`.
+3. Click **Generate pairing code**, open Shield from the browser toolbar, type the six-digit code under **Connect to Case Closed AI**, then click **Check connection** in the desktop app. The code expires after 5 minutes; the extension sends a periodic authenticated heartbeat on `127.0.0.1:47863`.
+
+The desktop marks Shield **Connected** only after a real authenticated heartbeat. If the browser is closed, extension service worker is suspended, or desktop is not running, the status can show **Not connected** until they communicate again. A status link is not evidence of antivirus efficacy.
+
+The pairing exchanges only a temporary code, a random token and connection status, **not** page content, downloads, or browsing history. The local endpoint is not protection against malicious software already running on the computer.
+
+To publish the extension: complete review with the official Chrome Web Store and Microsoft Edge Add-ons; then set the **verified live listing URLs** in `desktop/shield-stores.json`, rebuild and sign the Windows installer. Do not fill these with fabricated links. Installation always requires the browser's confirmation.
+
+The first-run tutorial now includes **Set up Shield now**. Users upgrading from prior builds see the revised tutorial once, and can reopen it using **How it works**.
 
 ### Evidence-first investigations and built-in companion hub
 
@@ -69,7 +85,7 @@ If deployment has not succeeded, the repository source exists but the public web
 
 ## Windows download
 
-Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.8.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
+Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.9.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
 
 This is an **unsigned installer**. Windows SmartScreen may warn because the publisher has not been verified. We will need properly obtained release code-signing credentials and distribution reputation to reduce such warnings responsibly. Never disable antivirus to install the app.
 
