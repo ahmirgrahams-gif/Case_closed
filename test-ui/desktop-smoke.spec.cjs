@@ -315,8 +315,14 @@ test("technician can export ticket and re-export saved case",async({page})=>{
  await page.locator("#smart-begin").click();
  for(let i=0;i<3;i++)await page.locator("[data-answer-value]").first().click();
  await expect(page.locator("#smart-download-ticket")).toBeVisible();
+ await page.locator("#smart-tech-notes").fill("Verified DIMM seating in authorized test system.");
  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#smart-download-ticket").click()]);
  expect(download.suggestedFilename()).toContain(".txt");
+ const exported=await require("node:fs/promises").readFile(await download.path(),"utf8");
+ expect(exported).toContain("SIX");
+ expect(exported).toContain("Verified DIMM seating");
+ expect(exported).toContain("POSSIBLE CAUSES");
+ expect((exported.match(/  [1-6]\\. /g)||[]).length).toBeGreaterThanOrEqual(6);
  await expect(page.getByText("Ticket file downloaded.")).toBeVisible();
  await page.locator("#smart-notfixed").click();
  await page.locator('button[data-route="cases"]').click();
