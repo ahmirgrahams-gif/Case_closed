@@ -10,7 +10,7 @@ const {defenderHistory}=require("./defender-history.cjs");
 const fileReview=require("./file-review.cjs");
 const reviewVault=require("./quarantine.cjs");
 const {createMonitor}=require("./monitor.cjs");
-const {execFile}=require("node:child_process");
+const {spawn}=require("node:child_process");
 const shieldSetup=require("./shield-setup.cjs");
 const {createBridge}=require("./shield-bridge.cjs");
 const shieldBridge=createBridge();
@@ -175,8 +175,10 @@ async function browserManager(browser){
  const found=available.find(item=>item.id===browser);
  if(!found)throw Error("This browser was not detected on your computer. Install Chrome or Edge, then refresh.");
  await new Promise((resolve,reject)=>{
-   execFile(found.executable,[shieldSetup.extensionManagerUrl(browser)],
-     {windowsHide:false,timeout:15000},error=>error?reject(error):resolve());
+   const child=spawn(found.executable,[shieldSetup.extensionManagerUrl(browser)],
+     {windowsHide:false,detached:true,stdio:"ignore"});
+   child.once("error",reject);
+   child.once("spawn",()=>{child.unref();resolve();});
  });
  return {message:"Opened "+found.label+"'s extensions manager. Enable Developer mode and use Load unpacked for the bundled Shield folder."};
 }
