@@ -352,7 +352,7 @@ for(const [typed,category] of [
 }
 test("monitor full demo records actual attempt and shows unresolved casebook details",async({page})=>{
  await page.locator('button[data-route="smart"]').click();
- await page.locator('[data-starter="10"]').click();
+ await page.getByRole('button',{name:'Monitor says no signal'}).click();
  await expect(page.getByText("QUESTION 1 OF 3")).toBeVisible();
  await page.locator('[data-answer-value="yes"]').click();
  await page.locator('[data-answer-value="yes"]').click();
