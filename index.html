@@ -705,14 +705,14 @@ if(window.caseClosedDevice?.capabilities){
   }).catch(()=>{});
 }
 
-const TOUR_KEY="caseClosedFirstRunTour_v1";
+const TOUR_KEY="caseClosedFirstRunTour_v2";
 const TOUR=[
  {heading:"Meet your device detective.",body:"Welcome to Case Closed AI. This is your investigation desk: you describe the problem, we help you gather evidence and work toward a fix. It does not replace Microsoft Defender."},
  {heading:"Tell us what is actually wrong.",body:"Choose Open a case and type freely, just like sending a message. The suggested problems are only shortcuts. You will get safe troubleshooting steps and follow-up questions tied to your description."},
  {heading:"Local Qwen3.5 or offline troubleshooting.",body:"Install Ollama, choose Qwen3.5 4B as a starting model, and use the Download model button. Your problem can be analyzed on this computer without a customer API key. Offline guided checks work without any model. Hosted AI is optional and requires separate consent."},
  {heading:"Scan with evidence, not guesses.",body:"Device Scan checks available memory, CPU activity, storage, firewall and Windows Security status. Real OS observations are labeled separately from assumptions. You can scan directly inside a case before asking Qwen3.5, and offline troubleshooting still works without a model."},
  {heading:"Review warnings and file actions.",body:"Alerts & files contains monitored findings, optional background alerts and a user-controlled review vault. Case Closed AI will not silently delete files or disable your antivirus. Closing the window can leave monitoring active in the system tray."},
- {heading:"Find Shield and the website.",body:"Use Shield & website in the left sidebar. Open the packaged Shield folder, load it using Developer mode in Chrome or Edge, and open the bundled website preview even if the public website is not yet published."},
+ {heading:"Set up browser protection.",body:"Use Shield & website in the left sidebar. The assistant detects Chrome and Edge, opens the installation steps, and gives you a one-time pairing code. After browser approval, verify that Shield is connected. The public store option will appear after Shield is published."},
  {heading:"Verify the fix, then close the case.",body:"Follow the instructions carefully and test the original problem again. Use the verification checklist before calling an issue resolved. You can open this tour again from How it works in the sidebar."}
 ];
 function closeTutorial(startCase){
@@ -729,11 +729,14 @@ function showTutorial(step=0){
  overlay.innerHTML='<section class="tour-card"><div class="tour-top"><span class="tour-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 13h21l8 8h21v36H7z" fill="#caa071"/><path d="M7 25h50v32H7z" fill="#b78b5c"/><circle cx="30" cy="36" r="13" fill="#1d1d24" stroke="#b8444b" stroke-width="6"/><path d="M40 46l15 14" stroke="#b8444b" stroke-width="7" stroke-linecap="round"/></svg></span><div><div class="tour-step">CASE CLOSED AI · FIRST-RUN TUTORIAL · '+(step+1)+' / '+n+'</div><h2>'+item.heading+'</h2></div></div>'+
    '<p>'+item.body+'</p><div class="tour-dots">'+TOUR.map((_,i)=>'<span class="tour-dot '+(i===step?'active':'')+'"></span>').join('')+'</div>'+
    '<div class="tour-actions"><button class="btn secondary" id="tour-skip">Skip tour</button><div class="actions">'+(step?'<button class="btn secondary" id="tour-back">Back</button>':'')+
-   '<button class="btn" id="tour-next">'+(step===n-1?'Start my first case →':'Next →')+'</button></div></div></section>';
+   '<button class="btn" id="tour-next">'+(step===n-1?'Start my first case →':'Next →')+'</button></div></div>'+
+   (item.heading==="Set up browser protection."?'<div style="margin-top:12px"><button class="btn secondary" id="tour-open-shield">Set up Shield now</button></div>':'')+'</section>';
  document.body.append(overlay);
  document.getElementById("tour-skip").onclick=()=>closeTutorial(false);
  document.getElementById("tour-back")&&(document.getElementById("tour-back").onclick=()=>showTutorial(step-1));
  document.getElementById("tour-next").onclick=()=>step===n-1?closeTutorial(true):showTutorial(step+1);
+ const shieldButton=document.getElementById("tour-open-shield");
+ if(shieldButton)shieldButton.onclick=()=>{closeTutorial(false);navigate("companion");};
  document.getElementById("tour-next").focus();
 }
 
