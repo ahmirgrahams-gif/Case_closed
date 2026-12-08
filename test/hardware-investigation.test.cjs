@@ -43,3 +43,17 @@ test("question answers cannot skip questions",()=>{
  const s=engine.createSession(samples[0][0]);
  assert.throws(()=>engine.answer(s,"test","yes"),/no longer active/);
 });
+
+test("hardware answers change the cause prioritization instead of returning the same generic explanation",()=>{
+ const symptom="My computer is not detecting my internal SSD drive.";
+ const bios=engine.createSession(symptom);
+ for(const value of ["bios","yes","nvme"]){const q=engine.nextQuestion(bios);engine.answer(bios,q.id,value);}
+ const windows=engine.createSession(symptom);
+ for(const value of ["windows","yes","nvme"]){const q=engine.nextQuestion(windows);engine.answer(windows,q.id,value);}
+ const a=engine.explain(bios),b=engine.explain(windows);
+ assert.notEqual(a.hypothesis.reason,b.hypothesis.reason);
+ assert.match(a.hypothesis.reason,/BIOS\/UEFI/);
+ assert.match(b.hypothesis.reason,/Windows disk\/controller/);
+ assert.match(b.hypothesis.reason,/unbacked-up files/);
+ assert.equal(b.steps.length,6);
+});
