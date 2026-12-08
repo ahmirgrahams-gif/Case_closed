@@ -213,7 +213,7 @@ async function smartUseCloud(answer){
     if(!(await acceptCaseScope(smartReport)))return;
     try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
     catch(e){offlineError=e.message;renderSmart();return;}
-    offlineStage="results";offlineSaved=false;verifiedChecks=[];
+    offlineStage="questions";offlineSaved=false;verifiedChecks=[];
   }
   if(CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="questions";liveError="Answer three diagnostic questions before starting AI analysis.";renderSmart();return;}
   const confirmed=answer?true:document.getElementById("cloud-consent")?.checked===true;
@@ -303,7 +303,7 @@ function renderSmart(){
       '</section>';
     const question=offline.nextQuestion(offlineSession);
     if(question){
-      screen+='<section class="panel"><span class="tag">NEXT CLUE</span><h2>'+offlineEscape(question.text)+'</h2>'+
+      screen+='<section class="panel"><span class="tag">QUESTION '+(Object.keys(offlineSession.answers).length+1)+' OF 3</span><h2>'+offlineEscape(question.text)+'</h2>'+
       '<p class="small">'+offlineEscape(question.why)+'</p>'+
       question.choices.map(c=>'<button class="choice" data-answer-value="'+offlineEscape(c.value)+'">'+offlineEscape(c.label)+'</button>').join('')+'</section>';
     }else{
