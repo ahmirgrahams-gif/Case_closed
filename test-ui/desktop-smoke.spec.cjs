@@ -308,3 +308,19 @@ for(const [problem,match] of [
   await expect(ordered).toHaveCount(6);
  });
 }
+
+test("technician can export ticket and re-export saved case",async({page})=>{
+ await page.locator('button[data-route="smart"]').click();
+ await page.locator("#smart-report").fill("My computer is not detecting RAM after an upgrade.");
+ await page.locator("#smart-begin").click();
+ for(let i=0;i<3;i++)await page.locator("[data-answer-value]").first().click();
+ await expect(page.locator("#smart-download-ticket")).toBeVisible();
+ const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#smart-download-ticket").click()]);
+ expect(download.suggestedFilename()).toContain(".txt");
+ await expect(page.getByText("Ticket file downloaded.")).toBeVisible();
+ await page.locator("#smart-notfixed").click();
+ await page.locator('button[data-route="cases"]').click();
+ await expect(page.locator("[data-ticket-download]").first()).toBeVisible();
+ const [saved]=await Promise.all([page.waitForEvent("download"),page.locator("[data-ticket-download]").first().click()]);
+ expect(saved.suggestedFilename()).toContain(".txt");
+});
