@@ -5,7 +5,7 @@ const crypto=require("node:crypto");
 const HOST="127.0.0.1",PORT=47863;
 const EXTENSION_ORIGIN=/^chrome-extension:\/\/[a-p]{32}$/;
 const TTL_MS=135000;
-function createBridge({port=PORT,now=()=>Date.now(),randomBytes=crypto.randomBytes}={}){
+function createBridge({port=PORT,now=()=>Date.now(),randomBytes=crypto.randomBytes,loadPairings=null,savePairings=null}={}){
   let server=null,paired=new Map(),code=null,expiry=0,failures=0,blockedUntil=0;
   function json(res,status,payload,origin){
     res.statusCode=status;
@@ -50,6 +50,12 @@ function createBridge({port=PORT,now=()=>Date.now(),randomBytes=crypto.randomByt
       const browser=body.browser==="edge"?"edge":body.browser==="chrome"?"chrome":"unknown";
       const token=randomBytes(32).toString("hex");
       paired.set(extensionId,{token,browser,lastSeen:now()});
+      try{
+        if(savePairings)await savePairings([...paired].map(([id,p])=>({extensionId:id,token:p.token,browser:p.browser})));
+      }catch{
+        paired.delete(extensionId);
+        json(res,503,{error:"Could not safely save pairing. Please retry."},origin);return;
+      }
       code=null;expiry=0;failures=0;
       json(res,200,{paired:true,token},origin);return;
     }
@@ -63,6 +69,15 @@ function createBridge({port=PORT,now=()=>Date.now(),randomBytes=crypto.randomByt
   }
   async function start(){
     if(server)return;
+    if(loadPairings){
+      const entries=await loadPairings();
+      for(const p of Array.isArray(entries)?entries:[]){
+        if(typeof p.extensionId==="string"&&/^[a-p]{32}$/.test(p.extensionId)&&
+           typeof p.token==="string"&&/^[0-9a-f]{64}$/.test(p.token)){
+          paired.set(p.extensionId,{token:p.token,browser:p.browser==="edge"?"edge":p.browser==="chrome"?"chrome":"unknown",lastSeen:0});
+        }
+      }
+    }
     const s=http.createServer((req,res)=>{handler(req,res).catch(()=>{if(!res.writableEnded)json(res,500,{error:"Bridge error."});});});
     s.requestTimeout=5000;s.headersTimeout=6000;
     try{await new Promise((resolve,reject)=>{s.once("error",reject);s.listen(port,HOST,()=>{s.removeListener("error",reject);resolve();});});}
