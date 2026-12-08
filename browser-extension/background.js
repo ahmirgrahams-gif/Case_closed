@@ -1,5 +1,5 @@
 "use strict";
-importScripts("domain.js","download-review.js");
+importScripts("domain.js","download-review.js","desktop-bridge.js");
 const STORAGE="blockedDomains",ALERTS="downloadWarnings",CANCEL="autoCancelBrowserDanger";
 async function state(){
   const s=await chrome.storage.local.get([STORAGE,CANCEL,ALERTS]);
@@ -20,6 +20,8 @@ async function sync(domains){
 async function handle(message){
   const s=await state();
   switch(message?.type){
+    case "SHIELD_PAIR":return CaseClosedBridge.pair(message.code);
+    case "SHIELD_CONNECTION":return CaseClosedBridge.heartbeat();
     case "GET":return s;
     case "ADD":return sync([...s.domains,message.domain]);
     case "REMOVE":return sync(s.domains.filter(x=>x!==CaseClosedDomain.normalize(message.domain)));
@@ -80,7 +82,18 @@ chrome.downloads.onChanged.addListener(delta=>{
   if(!delta?.danger&&!delta?.filename)return;
   chrome.downloads.search({id:delta.id}).then(items=>reviewDownload(items[0])).catch(e=>console.warn("Download update:",e));
 });
+chrome.alarms.onAlarm.addListener(alarm=>{
+  if(alarm.name==="caseclosed-desktop-heartbeat"){
+    CaseClosedBridge.heartbeat().catch(()=>{});
+  }
+});
+chrome.runtime.onStartup.addListener(()=>{
+  chrome.alarms.create("caseclosed-desktop-heartbeat",{periodInMinutes:1}).catch(()=>{});
+  CaseClosedBridge.heartbeat().catch(()=>{});
+});
 chrome.runtime.onInstalled.addListener(async()=>{
+  chrome.alarms.create("caseclosed-desktop-heartbeat",{periodInMinutes:1}).catch(()=>{});
+  CaseClosedBridge.heartbeat().catch(()=>{});
   try{
     const s=await state();
     if(s.domains.length)await sync(s.domains);
