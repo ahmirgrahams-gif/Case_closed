@@ -2,6 +2,21 @@
 
 **Don't guess. Investigate.** A Windows diagnostic and troubleshooting app with a detective-themed evidence board, background alerts, and a companion browser extension in development. The product is a prototype—not a replacement for Microsoft Defender or other dedicated anti-malware products.
 
+## Download the app — latest available Windows build
+
+**[Download Case Closed AI for Windows (latest build)](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml?query=branch%3Amain+is%3Asuccess)**
+
+1. Open the link above and choose the newest **successful** run on the **main** branch.
+2. Under **Artifacts**, select **CaseClosedAI-Windows-review-unsigned**. GitHub may ask you to sign in to download workflow artifacts.
+3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.9.0-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
+4. Keep Microsoft Defender enabled. The installer is **unsigned**, so Windows SmartScreen may flag its unverified publisher. Do not bypass security warnings unless you trust the source and understand the risk.
+
+**Official releases:** [View published releases](https://github.com/ahmirgrahams-gif/Case_closed/releases/latest). No GitHub Release is published yet. An Actions artifact is a **review/test build**, not a signed or independently verified production release. Workflow artifacts expire, so the latest successful run must be checked.
+
+## Hardware investigations (development version)
+
+The investigation engine now recognizes RAM installation/detection, monitor **no signal**, missing HDD/SSD drives, and computer power failure. It asks **three diagnostic questions before showing possible causes**, compares at least **two explanations**, and provides **six steps in sequence**. Hardware actions include explicit **power-off and unplug** precautions, professional-service escalation, and safeguards against accidental drive formatting or data loss. A suggested cause is not a confirmed diagnosis.
+
 ## What's in v0.9.0
 
 ### Browser Shield setup assistant (new in v0.9.0)
@@ -85,9 +100,7 @@ If deployment has not succeeded, the repository source exists but the public web
 
 ## Windows download
 
-Open [Windows installer builds](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/windows-review.yml), choose the **latest successful** Windows workflow run and download its **CaseClosedAI-Windows-review-unsigned** artifact. Extract it and run the `CaseClosedAI-0.9.0-Setup.exe` file. A successful build, not merely a commit, is required before an installer exists.
-
-This is an **unsigned installer**. Windows SmartScreen may warn because the publisher has not been verified. We will need properly obtained release code-signing credentials and distribution reputation to reduce such warnings responsibly. Never disable antivirus to install the app.
+See [Download the app — latest available Windows build](#download-the-app--latest-available-windows-build) above for the current review-build download instructions and the published-releases link.
 
 ## Developer workflow
 
