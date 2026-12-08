@@ -4,7 +4,7 @@ const {pathToFileURL}=require("node:url");
 const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
 test.beforeEach(async ({page})=>{
   await page.addInitScript(()=>{
-    if(!sessionStorage.getItem("test-show-tour"))localStorage.setItem("caseClosedFirstRunTour_v2","done");
+    if(!new URLSearchParams(location.search).has("show-tour"))localStorage.setItem("caseClosedFirstRunTour_v2","done");
     window.__cloudAvailable=false;
     window.caseClosedDevice={
       capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
@@ -130,8 +130,8 @@ test("Ollama not running shows a real Windows install action, with offline fallb
   await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
 });
 test("first-run tutorial opens the Shield setup assistant directly",async({page})=>{
- await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v2");});
- await page.reload();
+ await page.evaluate(()=>localStorage.removeItem("caseClosedFirstRunTour_v2"));
+ await page.goto(url+"?show-tour=1");
  await expect(page.getByRole("dialog")).toBeVisible();
  for(let i=0;i<5;i++)await page.locator("#tour-next").click();
  await expect(page.getByText("Set up browser protection.")).toBeVisible();
