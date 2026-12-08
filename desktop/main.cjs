@@ -1,5 +1,5 @@
 "use strict";
-const {app,BrowserWindow,ipcMain,Tray,Menu,screen,Notification}=require("electron");
+const {app,BrowserWindow,ipcMain,Tray,Menu,screen,Notification,safeStorage}=require("electron");
 const path=require("node:path");
 const fs=require("node:fs");
 const fsAsync=require("node:fs/promises");
@@ -13,7 +13,23 @@ const {createMonitor}=require("./monitor.cjs");
 const {spawn}=require("node:child_process");
 const shieldSetup=require("./shield-setup.cjs");
 const {createBridge}=require("./shield-bridge.cjs");
-const shieldBridge=createBridge();
+const shieldPairingPath=()=>path.join(app.getPath("userData"),"shield-pairings.bin");
+async function loadShieldPairings(){
+  if(!safeStorage.isEncryptionAvailable())return [];
+  try{
+    const bytes=await fsAsync.readFile(shieldPairingPath());
+    return JSON.parse(safeStorage.decryptString(bytes));
+  }catch{return [];}
+}
+async function saveShieldPairings(pairs){
+  if(!safeStorage.isEncryptionAvailable())throw Error("Secure local credential storage is unavailable.");
+  const filename=shieldPairingPath(),temp=filename+".tmp";
+  await fsAsync.mkdir(path.dirname(filename),{recursive:true});
+  const encrypted=safeStorage.encryptString(JSON.stringify(pairs));
+  await fsAsync.writeFile(temp,encrypted,{mode:0o600});
+  await fsAsync.rename(temp,filename);
+}
+const shieldBridge=createBridge({loadPairings:loadShieldPairings,savePairings:saveShieldPairings});
 
 const APP_TITLE="Case Closed AI";
 const SPLASH_MINIMUM_MS=3600;
