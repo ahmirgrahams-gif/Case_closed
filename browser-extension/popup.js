@@ -20,10 +20,10 @@ async function render(){
   }
  }catch(e){feedback.textContent=e.message;}
 }
-async function checkDesktopLink(){
+async function checkDesktopLink(direct=false){
  const status=$("#desktop-status"),form=$("#desktop-pair-form");
  try{
-  const s=await query("SHIELD_CONNECTION");
+  const s=direct?await CaseClosedBridge.heartbeat():await query("SHIELD_CONNECTION");
   if(s.connected){
     status.textContent="Connected to Case Closed AI desktop";
     form.hidden=true;$("#desktop-help").textContent="Verified through the local connection service. No browsing history is shared.";
@@ -38,12 +38,12 @@ $("#desktop-pair-form").addEventListener("submit",async event=>{
  event.preventDefault();
  const code=$("#desktop-pair-code").value.trim();
  try{
-   await query("SHIELD_PAIR",{code});
+   await CaseClosedBridge.pair(code);
    $("#desktop-pair-code").value="";
-   await checkDesktopLink();
+   await checkDesktopLink(true);
  }catch(e){$("#desktop-status").textContent="Pairing failed: "+e.message;}
 });
-$("#desktop-recheck").addEventListener("click",checkDesktopLink);
+$("#desktop-recheck").addEventListener("click",()=>checkDesktopLink(true));
 checkDesktopLink();
 $("#add").addEventListener("submit",async event=>{
  event.preventDefault();try{
