@@ -57,3 +57,33 @@ test("hardware answers change the cause prioritization instead of returning the 
  assert.match(b.hypothesis.reason,/unbacked-up files/);
  assert.equal(b.steps.length,6);
 });
+
+const everydayHardwareCases=[
+ ["My PC beeps after I added new RAM","ram-hardware"],
+ ["My laptop won't boot after upgrading RAM","ram-hardware"],
+ ["My computer does not detect my new SSD","drive-hardware"],
+ ["My hard drive is missing after reboot","drive-hardware"],
+ ["My external monitor says no signal","no-signal-hardware"],
+ ["My PC will not turn on","power-hardware"]
+];
+for(const [symptom,expected] of everydayHardwareCases){
+ test("typed hardware intake: "+symptom,()=>{
+  assert.equal(scope.assessScope(symptom).allowed,true,"Scope rejected "+symptom);
+  const session=engine.createSession(symptom);
+  assert.equal(session.profile.id,expected);
+  for(let i=0;i<3;i++){const q=engine.nextQuestion(session);assert.ok(q);engine.answer(session,q.id,q.choices[0].value);}
+  assert.equal(engine.explain(session).steps.length,6);
+ });
+}
+test("monitor diagnosis and first action differ for restored cable versus devices without power",()=>{
+ const symptom="My monitor says no signal";
+ function check(answers){const s=engine.createSession(symptom);for(const v of answers){const q=engine.nextQuestion(s);engine.answer(s,q.id,v);}return engine.explain(s);}
+ const cable=check(["yes","yes","yes"]);
+ const power=check(["no","no","no"]);
+ assert.notEqual(cable.steps[0],power.steps[0]);
+ assert.match(cable.steps[0],/cable|input/i);
+ assert.match(power.steps[0],/power|outlet/i);
+ assert.match(power.hypothesis.reason,/power/i);
+ assert.equal(cable.steps.length,6);
+ assert.equal(power.steps.length,6);
+});
