@@ -204,6 +204,7 @@ test("typed Windows Update problem produces guidance after three questions",asyn
   const report=page.locator("#smart-report");
   await report.fill("Windows update fails at 90 percent with error 0x80070005.");
   await page.locator("#smart-begin").click();
+  await finishDiagnosticQuestions(page);
   await expect(page.getByText("Windows Update needs a targeted check")).toBeVisible();
   await expect(page.getByText("Six troubleshooting steps (in order)")).toBeVisible();
   await expect(page.getByText(/Open Settings → Windows Update/)).toBeVisible();
