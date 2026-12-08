@@ -26,6 +26,7 @@ body.native-win .shell{min-height:calc(100vh - 44px)}
 <div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Local prototype · no live AI</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
 <script src="src/offline-investigator.js"></script>
 <script src="src/problem-analysis.js"></script>
+<script src="src/hardware-investigation.js"></script>
 <script src="src/support-scope.js"></script>
 <script>
 "use strict";
@@ -144,7 +145,7 @@ async function smartStart(forcedText){
   if(!(await acceptCaseScope(smartReport)))return;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    offlineStage="results";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
+    offlineStage="questions";offlineError="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
   renderSmart();
 }
@@ -186,9 +187,10 @@ async function smartUseLocal(answer){
     if(!(await acceptCaseScope(smartReport)))return;
     try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
     catch(e){offlineError=e?.message||"Describe your problem first.";renderSmart();return;}
-    offlineStage="results";offlineSaved=false;verifiedChecks=[];
+    offlineStage="questions";offlineSaved=false;verifiedChecks=[];
     liveResult=null;liveAnswers=[];
   }
+  if(CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="questions";localError="Answer three diagnostic questions before starting AI analysis.";renderSmart();return;}
   if(answer){
     liveAnswers.push({question:liveResult?.question||"Follow-up",answer});
   }
@@ -213,6 +215,7 @@ async function smartUseCloud(answer){
     catch(e){offlineError=e.message;renderSmart();return;}
     offlineStage="results";offlineSaved=false;verifiedChecks=[];
   }
+  if(CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="questions";liveError="Answer three diagnostic questions before starting AI analysis.";renderSmart();return;}
   const confirmed=answer?true:document.getElementById("cloud-consent")?.checked===true;
   if(!confirmed){liveError="Select the consent checkbox to send this investigation to the online AI. Offline troubleshooting remains available.";renderSmart();return;}
   if(answer)liveAnswers.push({question:liveResult?.question||"Follow-up",answer});
@@ -299,7 +302,7 @@ function renderSmart(){
          offlineSession.evidence.map(x=>'<div style="margin:10px 0"><span class="tag">'+offlineEscape(x.source||"OS")+'</span> <b>'+offlineEscape(x.title)+'</b> · '+offlineEscape(evidenceStatus(x.status))+'<p class="small">'+offlineEscape(x.summary||"No result")+'</p></div>').join('')+'</div>':'')+
       '</section>';
     const question=offline.nextQuestion(offlineSession);
-    if(offlineStage==="questions"&&question){
+    if(question){
       screen+='<section class="panel"><span class="tag">NEXT CLUE</span><h2>'+offlineEscape(question.text)+'</h2>'+
       '<p class="small">'+offlineEscape(question.why)+'</p>'+
       question.choices.map(c=>'<button class="choice" data-answer-value="'+offlineEscape(c.value)+'">'+offlineEscape(c.label)+'</button>').join('')+'</section>';
@@ -315,8 +318,8 @@ function renderSmart(){
         (!report.supported?'<p class="small" style="color:#edbc91">This description has not matched a specific troubleshooting guide. These are safe starting checks, not a diagnosis. Add an exact error code or the affected device below for a more specific path.</p>':'')+
 
         '<h3>What we know</h3><div class="timeline">'+Object.entries(offlineSession.answers).map(([key,value])=>'<div><b>'+offlineEscape(key.replace(/_/g," "))+'</b><p>'+offlineEscape(value)+'</p></div>').join('')+'</div>'+ 
-        '<h3>Why this might be happening</h3><p>'+offlineEscape(report.hypothesis.reason)+'</p>'+
-        '<h3>What to do next (safest checks first)</h3><ol class="steps">'+report.steps.map((s,i)=>'<li><b>Check '+(i+1)+'.</b> '+offlineEscape(s)+'</li>').join('')+'</ol>'+
+        '<h3>Why this might be happening</h3><p>'+offlineEscape(report.hypothesis.reason)+'</p>'+ (report.alternatives?.length?'<h3>Possible causes being compared</h3><ol class="steps">'+report.alternatives.map(x=>'<li>'+offlineEscape(x)+'</li>').join('')+'</ol>':'')+
+        '<h3>Six troubleshooting steps (in order)</h3><ol class="steps">'+report.steps.map((s,i)=>'<li><b>Check '+(i+1)+'.</b> '+offlineEscape(s)+'</li>').join('')+'</ol>'+
         '<h3>Verify the original problem</h3><p class="small">Run these checks against the original symptom. Check each item only after actually testing it.</p>'+
         '<div class="timeline">'+report.verification.map((s,i)=>'<label class="choice"><input type="checkbox" class="verify-step" data-verify-index="'+i+'" '+(verifiedChecks.includes(i)?'checked':'')+'> '+offlineEscape(s)+'</label>').join('')+'</div>'+
         (offlineSession.evidence.length&&window.caseClosedDevice?.scan?'<div class="panel"><h3>Repeat the device health check</h3><p class="small">This compares measured results attached to your case against a new scan. It does not by itself verify the user-reported symptom.</p><button class="btn secondary" id="smart-recheck" '+(repeatScanning?'disabled':'')+'>'+(repeatScanning?'Rechecking…':'Run follow-up scan')+'</button>'+(repeatScan?'<p class="small">'+offlineEscape(repeatScan.summary)+'</p>':'')+'</div>':'')+
