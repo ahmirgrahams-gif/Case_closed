@@ -322,7 +322,7 @@ test("technician can export ticket and re-export saved case",async({page})=>{
  expect(exported).toContain("TROUBLESHOOTING ACTIONS - IN ORDER");
  expect(exported).toContain("Verified DIMM seating");
  expect(exported).toContain("POSSIBLE CAUSES");
- expect((exported.match(/  [1-6]\\. /g)||[]).length).toBeGreaterThanOrEqual(6);
+ expect(exported).toContain("  6. ");
  await expect(page.getByText("Ticket file downloaded.")).toBeVisible();
  await page.locator("#smart-notfixed").click();
  await page.locator('button[data-route="cases"]').click();
