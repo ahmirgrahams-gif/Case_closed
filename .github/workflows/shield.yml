@@ -24,7 +24,7 @@ jobs:
           const p='browser-extension/';
           const m=JSON.parse(fs.readFileSync(p+'manifest.json','utf8'));
           if(m.manifest_version!==3)throw Error('Requires Manifest V3');
-          for(const f of ['background.js','domain.js','download-review.js','content.js','popup.js','blocked.js','alerts.js','popup.html','blocked.html','alerts.html','theme.css','rules/trackers.json']){
+          for(const f of ['background.js','domain.js','desktop-bridge.js','download-review.js','content.js','popup.js','blocked.js','alerts.js','popup.html','blocked.html','alerts.html','theme.css','rules/trackers.json']){
             if(!fs.existsSync(p+f))throw Error('Missing file: '+f);
             if(f.endsWith('.js'))new vm.Script(fs.readFileSync(p+f,'utf8'),{filename:f});
           }
@@ -37,9 +37,9 @@ jobs:
       - name: Package unpacked extension
         run: |
           cd browser-extension
-          zip -qr ../CaseClosedShield-v0.6.0-unpacked.zip .
+          zip -qr ../CaseClosedShield-v0.9.0-unpacked.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: CaseClosedShield-v0.6.0-unpacked
-          path: CaseClosedShield-v0.6.0-unpacked.zip
+          name: CaseClosedShield-v0.9.0-unpacked
+          path: CaseClosedShield-v0.9.0-unpacked.zip
           if-no-files-found: error
