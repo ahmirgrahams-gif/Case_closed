@@ -41,7 +41,14 @@ const scenarios={
 };
 function save(){localStorage.setItem(storeKey,JSON.stringify(cases))}
 function html(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function navigate(r){route=r;render()}
+function navigate(r){
+  if(r!=="companion"&&shieldPollTimer){clearInterval(shieldPollTimer);shieldPollTimer=null;}
+  if(r==="companion"&&route!=="companion")shieldWizard=null;
+  route=r;render();
+  if(r==="companion"&&!shieldPollTimer){
+    shieldPollTimer=setInterval(()=>{if(!shieldBusy&&route==="companion")refreshShieldSetup();},10000);
+  }
+}
 function renderNav(){nav.innerHTML=[["home","⌂  Home"],["smart","⌕  Open a case"],["scan","▤  Device scan"],["alerts","⚑  Alerts & files"],["updates","◷  Update log"],["companion","♜  Shield & website"],["tour","?  How it works"],["cases","▱  Casebook"],["about","ⓘ  About"]].map(([r,t])=>'<button data-route="'+r+'" class="'+(r===route?'active':'')+'">'+t+'</button>').join("");nav.querySelectorAll("button").forEach(b=>b.onclick=()=>navigate(b.dataset.route))}
 function render(){renderNav();if(route==="tour"){route="home";render();showTutorial(0);return;}if(route==="smart"){renderSmart();return;}if(route==="alerts"){renderAlerts();return;}if(route==="updates"){renderUpdates();return;}if(route==="companion"){renderCompanion();return;}if(route==="scan"){renderScan();return;}if(route==="home"){app.innerHTML='<section class="hero"><div class="hero-copy"><span class="micro eyebrow">CASE CLOSED AI / INVESTIGATION DESK</span><h1>Don’t guess.<br>Investigate.</h1><p>A simple way to work through technology problems. Collect clues, follow safe steps, and close the case when the fix works.</p><div class="actions"><button class="btn" id="open">Describe your problem →</button><button class="btn secondary" id="devicecheck">Scan this device</button><button class="btn secondary" id="smart-home">Open an investigation</button><button class="btn secondary" id="casebook">View casebook</button><button class="btn secondary" id="shield-home">Shield & website</button></div></div><div class="folder-art"><div class="tab"></div><div class="body"></div><div class="stamp">CASE FILE</div></div></section><h3 class="section-head">YOUR INVESTIGATION PROCESS</h3><section class="cards"><article class="card"><span class="tag">01 / IDENTIFY</span><h3>Report the issue</h3><p>Tell the app what you are experiencing.</p></article><article class="card"><span class="tag">02 / INVESTIGATE</span><h3>Collect clues</h3><p>Answer a few focused questions.</p></article><article class="card"><span class="tag">03 / VERIFY</span><h3>Confirm the fix</h3><p>Try the suggested steps and record the outcome.</p></article></section><div class="footer">REVIEW PROTOTYPE · Native device diagnostics available in the desktop installer · no automatic repairs</div>';document.querySelector("#open").onclick=()=>navigate("smart");document.querySelector("#devicecheck").onclick=()=>navigate("scan");document.querySelector("#smart-home").onclick=()=>navigate("smart");document.querySelector("#casebook").onclick=()=>navigate("cases");document.querySelector("#shield-home").onclick=()=>navigate("companion")}
 else if(route==="new"){navigate("smart");return;}
@@ -464,6 +471,7 @@ async function companionGo(action){
   renderCompanion();
 }
 let shieldWizard=null,shieldPair=null,shieldWizardError="",shieldSelectedBrowser="chrome",shieldBusy=false;
+let shieldPollTimer=null;
 async function refreshShieldSetup(){
   if(!window.caseClosedDevice?.shieldSetupStatus){
     shieldWizard={available:false,browsers:[],paired:[],storeListings:{chrome:null,edge:null}};
