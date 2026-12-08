@@ -43,6 +43,18 @@ jobs:
           name: CaseClosedShield-extension-v0.9.0
           path: CaseClosedShield-extension-v0.9.0.zip
       - run: npm run build:win
+      - name: Verify Windows installer includes Shield and the website
+        shell: pwsh
+        run: |
+          $shield = "dist/win-unpacked/resources/case-closed-shield/manifest.json"
+          $bridge = "dist/win-unpacked/resources/case-closed-shield/desktop-bridge.js"
+          $website = "dist/win-unpacked/resources/website-preview/index.html"
+          foreach ($filename in @($shield, $bridge, $website)) {
+            if (-not (Test-Path $filename)) { throw "Missing packaged companion resource: $filename" }
+          }
+          $manifest = Get-Content $shield -Raw | ConvertFrom-Json
+          if ($manifest.version -ne '0.9.0') { throw "Unexpected Shield version: $($manifest.version)" }
+          Write-Host "The packaged Windows app contains Shield v0.9 and local website preview."
       - uses: actions/upload-artifact@v4
         with:
           name: CaseClosedAI-Windows-review-unsigned
