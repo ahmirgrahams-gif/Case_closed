@@ -1,5 +1,17 @@
 # Case Closed AI — Update Log
 
+## v0.9.0 — December 8, 2026 (Shield setup assistant)
+- Added a **three-step Browser Shield installation assistant** inside the Windows desktop app: detect installed Chrome/Edge, open the correct browser extensions manager, and verify pairing.
+- Chrome/Edge store installation buttons appear **only after a real, validated listing URL is configured** in `desktop/shield-stores.json`. No invented store ID or false published status.
+- Kept **Load unpacked** as a clear developer-preview fallback; users still approve installation in Chrome/Edge.
+- Added a short-lived **six-digit pairing code** generated on the desktop and entered once in the Shield popup. The desktop listens only on `127.0.0.1` and verifies a random per-extension token with periodic heartbeats.
+- Added real **Connected / Not connected** status. Detecting a browser is not treated as proof Shield is installed.
+- Expanded the first-install tutorial with **Set up Shield now**, opening the assistant directly. Existing installations receive the updated tutorial version.
+- The pairing channel exchanges only the pairing token and heartbeat. Browsing history, downloaded files and page contents are **not synchronized**.
+- Added unit tests for browser detection, store URL validation, code expiry and pairing, and UI tests for the setup wizard and connection states.
+- The bridge is a convenience status link—not a privileged security boundary against malware already running locally. The product remains a developer preview, not a Windows Defender replacement.
+
+
 ## v0.8.0 — December 3, 2026 (Windows review build)
 - Fixed a renderer-script syntax failure that could stop the whole UI from loading and make buttons appear nonfunctional.
 - Added a built-in **Shield & website** hub in the sidebar and dashboard. It opens the unpacked extension folder and locally bundled website preview from the installed Windows application, with clear instructions for Chrome/Edge developer-mode installation.
