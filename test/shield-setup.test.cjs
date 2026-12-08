@@ -78,3 +78,35 @@ test("pairing codes expire before linking and bad codes are limited",async()=>{
   assert.equal(r.status,401);
  }finally{await bridge.stop();}
 });
+
+test("the actual extension client pairs with the desktop bridge and sends authenticated heartbeat",async()=>{
+ const fs=require("node:fs"),vm=require("node:vm");
+ const bridge=createBridge({port:47863});
+ let started=false;
+ try{
+  try{await bridge.start();started=true;}catch(error){
+   if(error?.code==="EADDRINUSE")return; // A local developer already has the desktop application running.
+   throw error;
+  }
+  const tokenStorage=new Map();
+  const sandbox={
+   navigator:{userAgent:"Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36"},
+   chrome:{storage:{local:{
+    async get(key){return {[key]:tokenStorage.get(key)};},
+    async set(values){for(const [k,v] of Object.entries(values))tokenStorage.set(k,v);}
+   }}},
+   fetch:(url,opts)=>fetch(url,{...opts,headers:{...(opts.headers||{}),Origin:ORIGIN}}),
+   AbortController,URL,Error,JSON,Promise,setTimeout,clearTimeout
+  };
+  vm.createContext(sandbox);
+  const source=fs.readFileSync(path.join(__dirname,"..","browser-extension/desktop-bridge.js"),"utf8");
+  vm.runInContext(source+"\nglobalThis.extensionBridge=CaseClosedBridge;",sandbox);
+  const code=bridge.newCode();
+  const paired=await sandbox.extensionBridge.pair(code.code);
+  assert.equal(paired.connected,true);
+  const hb=await sandbox.extensionBridge.heartbeat();
+  assert.equal(hb.connected,true);
+  assert.equal(bridge.status().paired[0].connected,true);
+  assert.ok(tokenStorage.get("caseClosedDesktopPairToken"));
+ }finally{if(started)await bridge.stop();}
+});
