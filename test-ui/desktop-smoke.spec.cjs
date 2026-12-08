@@ -330,3 +330,39 @@ test("technician can export ticket and re-export saved case",async({page})=>{
  const [saved]=await Promise.all([page.waitForEvent("download"),page.locator("[data-ticket-download]").first().click()]);
  expect(saved.suggestedFilename()).toContain(".txt");
 });
+
+for(const [typed,category] of [
+ ["My PC beeps after I added new RAM","Memory / RAM not detected"],
+ ["My laptop won't boot after upgrading RAM","Memory / RAM not detected"],
+ ["My computer does not detect my new SSD","HDD / SSD not detected"],
+ ["My hard drive is missing after reboot","HDD / SSD not detected"],
+ ["My external monitor says no signal","Monitor shows no signal"],
+ ["My PC will not turn on","Computer power / no startup"]
+]){
+ test("typed hardware ticket: "+typed,async({page})=>{
+  await page.locator('button[data-route="smart"]').click();
+  await page.locator("#smart-report").fill(typed);
+  await page.locator("#smart-begin").click();
+  await expect(page.getByText("QUESTION 1 OF 3")).toBeVisible();
+  await expect(page.locator(".tag").filter({hasText:category}).first()).toBeVisible();
+  for(let i=0;i<3;i++)await page.locator("[data-answer-value]").first().click();
+  await expect(page.locator(".attempt-step")).toHaveCount(6);
+  await expect(page.locator("#smart-download-ticket")).toBeVisible();
+ });
+}
+test("monitor full demo records actual attempt and shows unresolved casebook details",async({page})=>{
+ await page.locator('button[data-route="smart"]').click();
+ await page.locator('[data-starter="10"]').click();
+ await expect(page.getByText("QUESTION 1 OF 3")).toBeVisible();
+ await page.locator('[data-answer-value="yes"]').click();
+ await page.locator('[data-answer-value="yes"]').click();
+ await page.locator('[data-answer-value="yes"]').click();
+ await expect(page.getByText(/A different known-good cable/i).first()).toBeVisible();
+ await page.locator(".attempt-step").first().check();
+ await page.locator("#smart-tech-notes").fill("Original HDMI cable failed; replacement cable restored picture.");
+ await page.locator("#smart-notfixed").click();
+ await page.locator('button[data-route="cases"]').click();
+ await expect(page.getByText("Actions actually attempted")).toBeVisible();
+ await expect(page.getByText("Original HDMI cable failed; replacement cable restored picture.")).toBeVisible();
+ await expect(page.getByText(/Still open · needs further investigation/).first()).toBeVisible();
+});
