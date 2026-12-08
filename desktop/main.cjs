@@ -10,6 +10,10 @@ const {defenderHistory}=require("./defender-history.cjs");
 const fileReview=require("./file-review.cjs");
 const reviewVault=require("./quarantine.cjs");
 const {createMonitor}=require("./monitor.cjs");
+const {execFile}=require("node:child_process");
+const shieldSetup=require("./shield-setup.cjs");
+const {createBridge}=require("./shield-bridge.cjs");
+const shieldBridge=createBridge();
 
 const APP_TITLE="Case Closed AI";
 const SPLASH_MINIMUM_MS=3600;
@@ -166,6 +170,30 @@ ipcMain.handle("caseclosed:companion-action",async(_event,action)=>{
   return {message:action==="website"?"Opened the expected public website address. If GitHub Pages is not enabled, the site may not be published yet.":"Opened the project resource in your default browser."};
 });
 
+async function browserManager(browser){
+ const available=shieldSetup.installedBrowsers();
+ const found=available.find(item=>item.id===browser);
+ if(!found)throw Error("This browser was not detected on your computer. Install Chrome or Edge, then refresh.");
+ await new Promise((resolve,reject)=>{
+   execFile(found.executable,[shieldSetup.extensionManagerUrl(browser)],
+     {windowsHide:false,timeout:15000},error=>error?reject(error):resolve());
+ });
+ return {message:"Opened "+found.label+"'s extensions manager. Enable Developer mode and use Load unpacked for the bundled Shield folder."};
+}
+ipcMain.handle("caseclosed:shield-setup-status",()=>{
+ const bridge=shieldBridge.status();
+ return {...bridge,browsers:shieldSetup.installedBrowsers().map(({id,label})=>({id,label})),
+  storeListings:shieldSetup.listings()};
+});
+ipcMain.handle("caseclosed:shield-pair-code",()=>shieldBridge.newCode());
+ipcMain.handle("caseclosed:shield-open-manager",(_event,browser)=>browserManager(browser));
+ipcMain.handle("caseclosed:shield-open-store",async(_event,browser)=>{
+ const url=shieldSetup.listings()[browser];
+ if(!url)throw Error("Case Closed Shield is not published in this browser's official store yet. Use the developer-preview installation instructions.");
+ await shell.openExternal(url);
+ return {message:"Opened the official "+(browser==="chrome"?"Chrome Web Store":"Microsoft Edge Add-ons")+" listing. Approve installation in your browser."};
+});
+
 ipcMain.handle("caseclosed:capabilities",()=>diagnostics.getCapabilities());
 ipcMain.handle("caseclosed:ollama-status",()=>ollama.status());
 ipcMain.handle("caseclosed:ollama-investigate",(_event,payload)=>ollama.investigate(payload));
@@ -285,13 +313,14 @@ async function launchWithIntro(){
   }
 }
 if(single)app.on("second-instance",()=>openMain());
-app.on("before-quit",()=>{quitting=true;monitor?.stop();});
+app.on("before-quit",()=>{quitting=true;monitor?.stop();shieldBridge.stop().catch(()=>{});});
 app.whenReady().then(async()=>{
   if(!single)return;
   // Remove Electron\'s default File / Edit / View / Window / Help application menu.
   Menu.setApplicationMenu(null);
   app.setAppUserModelId("ai.caseclosed.desktop");
   await loadSettings();
+  try{await shieldBridge.start();}catch(err){console.warn("Shield connection bridge unavailable:",err.message);}
   monitor=createMonitor({
     onFindings:async findings=>{notifyFinding(findings);},
     onError:err=>console.warn("Background scan error:",err.message)
