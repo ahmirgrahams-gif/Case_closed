@@ -20,6 +20,31 @@ async function render(){
   }
  }catch(e){feedback.textContent=e.message;}
 }
+async function checkDesktopLink(){
+ const status=$("#desktop-status"),form=$("#desktop-pair-form");
+ try{
+  const s=await query("SHIELD_CONNECTION");
+  if(s.connected){
+    status.textContent="Connected to Case Closed AI desktop";
+    form.hidden=true;$("#desktop-help").textContent="Verified through the local connection service. No browsing history is shared.";
+  }else{
+    status.textContent=s.paired?"Previously paired · desktop not reachable":"Not connected to desktop";
+    form.hidden=false;
+    $("#desktop-help").textContent=s.message||"Open the Windows app and generate a pairing code.";
+  }
+ }catch(e){status.textContent="Desktop connection unavailable";form.hidden=false;$("#desktop-help").textContent=e.message;}
+}
+$("#desktop-pair-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const code=$("#desktop-pair-code").value.trim();
+ try{
+   await query("SHIELD_PAIR",{code});
+   $("#desktop-pair-code").value="";
+   await checkDesktopLink();
+ }catch(e){$("#desktop-status").textContent="Pairing failed: "+e.message;}
+});
+$("#desktop-recheck").addEventListener("click",checkDesktopLink);
+checkDesktopLink();
 $("#add").addEventListener("submit",async event=>{
  event.preventDefault();try{
   await query("ADD",{domain:CaseClosedDomain.normalize($("#domain").value)});
