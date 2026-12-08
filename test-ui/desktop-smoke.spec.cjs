@@ -138,9 +138,8 @@ test("first-run tutorial opens the Shield setup assistant directly",async({page}
  await page.locator("#tour-open-shield").click();
  await expect(page.getByText("Choose your browser")).toBeVisible();
 });
-test("first launch tutorial is skippable and can be restarted from sidebar",async({page})=>{
-  await page.evaluate(()=>{sessionStorage.setItem("test-show-tour","yes");localStorage.removeItem("caseClosedFirstRunTour_v2");});
-  await page.reload();
+test("guided tutorial is skippable and can be restarted from sidebar",async({page})=>{
+  await page.locator('button[data-route="tour"]').click();
   await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
   await expect(page.getByText("Meet your device detective.")).toBeVisible();
   for(let i=0;i<6;i++)await page.locator("#tour-next").click();
