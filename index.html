@@ -23,7 +23,7 @@ body.native-win .shell{min-height:calc(100vh - 44px)}
 <svg class="titlebar-logo" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg>
 <span class="titlebar-name">CASE CLOSED AI</span><span class="titlebar-status">INVESTIGATION DESK</span>
 </header>
-<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Local prototype · no live AI</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
+<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Local prototype · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
 <script src="src/offline-investigator.js"></script>
 <script src="src/problem-analysis.js"></script>
 <script src="src/hardware-investigation.js"></script>
@@ -51,7 +51,7 @@ function technicianTicket(saved){
  const result=smartLiveReport(CaseClosedOffline.explain(offlineSession));
  return tickets.fromInvestigation(offlineSession,result,verifiedChecks,offlineSaved?"Saved case":"Open - awaiting verification",{
   analysisSource:liveResult?(liveResult.mode==="local"?"Local Qwen3.5":"Hosted AI, user-consented"):"Offline guided rules",
-  repeatScanSummary:repeatScan?.summary||""
+  repeatScanSummary:repeatScan?.summary||"",notes:technicianNotes
  });
 }
 function downloadTicket(ticket){
@@ -81,7 +81,7 @@ function render(){renderNav();if(route==="tour"){route="home";render();showTutor
 else if(route==="new"){navigate("smart");return;}
 else if(route==="investigate"){if(!active){navigate("cases");return}const sc=scenarios[active.category];const board='<div class="board"><svg class="thread" viewBox="0 0 500 300" preserveAspectRatio="none"><line x1="110" y1="86" x2="364" y2="90"/><line x1="125" y1="86" x2="350" y2="236"/></svg><div class="pins"><div class="note"><span class="pin"></span><b>CASE REPORT</b><small>'+html(active.report.slice(0,100))+'</small></div>'+findings.map((f,i)=>'<div class="note" style="animation-delay:'+i*.15+'s"><span class="pin"></span><b>CLUE 0'+(i+1)+'</b><small>'+html(f)+'</small></div>').join('')+'</div></div>';app.innerHTML='<div class="topline"><span class="micro">ACTIVE INVESTIGATION / #'+String(active.id).slice(-5)+'</span><span class="status">'+active.status+'</span></div><h1>'+html(active.category)+' investigation</h1><p>'+html(active.report)+'</p><div class="layout2"><div><h3 class="section-head">EVIDENCE BOARD</h3>'+board+'</div><section><h3 class="section-head">DETECTIVE\'S NOTEBOOK</h3><div class="panel" id="notebook"></div></section></div><div class="footer">Visual clues are user-reported evidence, not verified system measurements.</div>';const nb=document.querySelector("#notebook");if(stage==="question"){const q=sc.q[questionIndex];nb.innerHTML='<span class="tag">QUESTION '+(questionIndex+1)+' / '+sc.q.length+'</span><h2>'+html(q.text)+'</h2><p class="small">Pick the best answer to narrow the investigation.</p>'+q.options.map((o,i)=>'<button class="choice" data-answer="'+i+'">'+html(o)+'</button>').join('');nb.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{findings.push(q.text+" — "+q.options[Number(b.dataset.answer)]);active.findings=[...findings];save();questionIndex++;if(questionIndex>=sc.q.length)stage="solution";render()})}else if(stage==="solution"){nb.innerHTML='<span class="tag">ACTION PLAN / GUIDED DEMO</span><h2>Recommended checks</h2><p class="small">These are general, low-risk suggestions—not a confirmed diagnosis or automated repair.</p><ol class="steps">'+sc.steps.map(s=>'<li>'+html(s)+'</li>').join('')+'</ol><button class="btn" id="works">The issue is fixed</button><button class="choice" id="notyet">Still happening</button>';document.querySelector("#works").onclick=()=>{active.status="Resolved by user";save();stage="closed";render()};document.querySelector("#notyet").onclick=()=>{active.status="Still open";save();stage="open";render()}}else if(stage==="closed"){nb.innerHTML='<div class="closed-stamp">CASE CLOSED</div><h2>User confirmed resolution</h2><p>This case was closed by your confirmation; no independent re-test was performed.</p><button class="btn secondary" id="archive">View casebook</button>';document.querySelector("#archive").onclick=()=>navigate("cases")}else{nb.innerHTML='<span class="status">STILL OPEN</span><h2>Investigation continues</h2><p>Document the result, try a trusted support resource, or contact a qualified technician if the problem persists.</p><button class="btn secondary" id="archive">View casebook</button>';document.querySelector("#archive").onclick=()=>navigate("cases")}}
 else if(route==="cases"){app.innerHTML='<span class="micro">ARCHIVE / LOCAL CASEBOOK</span><h1>Casebook</h1><p>Review your reports and recorded answers. Cases are saved in this browser profile only.</p>'+(cases.length?'<div class="cards">'+cases.map(c=>'<article class="card"><div class="topline"><span class="tag">#'+String(c.id).slice(-5)+'</span><span class="status '+(c.status.startsWith("Resolved")?"done":"")+'">'+html(c.status)+'</span></div><h3>'+html(c.category)+'</h3><p>'+html(c.report.slice(0,130))+'</p>'+(c.aiSummary?'<p style="margin-top:8px;color:#e2cfb9">'+html(c.aiSummary.slice(0,240))+'</p>':'')+'<p class="small">'+html(c.created)+'</p><button class="btn secondary" data-ticket-download="'+html(String(c.id))+'">Export ticket (.txt)</button></article>').join('')+'</div>':'<div class="panel empty">No cases yet. Open an investigation to create one.</div>')+'<div class="actions"><button id="newcase" class="btn">Open a case</button><button id="clear" class="btn secondary">Delete local case history</button></div>';document.querySelectorAll("[data-ticket-download]").forEach(button=>button.onclick=()=>{const chosen=cases.find(c=>String(c.id)===button.dataset.ticketDownload);if(!chosen)return;try{downloadTicket(technicianTicket(chosen))}catch(e){alert("Cannot export case: "+e.message)}});document.querySelector("#newcase").onclick=()=>navigate("smart");document.querySelector("#clear").onclick=()=>{if(confirm("Permanently delete case history saved in this browser?")){cases.length=0;save();render()}}}
-else if(route==="about"){app.innerHTML='<span class="micro">CASE CLOSED AI / ABOUT</span><h1>Find the cause. Fix the problem. Prove the result.</h1><div class="panel"><h2>What this review build does</h2><p>Provides animated desktop-style presentation, a guided rule-based investigation for six issue categories, a pinned evidence board, suggested troubleshooting checks, and a local casebook.</p><h2>What it does not do yet</h2><p>It does not scan your device, detect malware, use a live AI model, repair software automatically, or independently verify that a fix worked. Desktop device diagnostics gather read-only system observations; user-reported clues remain distinct.</p><h2>Privacy</h2><p>Case notes are stored in this browser’s local storage without encryption. Do not enter passwords, secrets, or sensitive information.</p></div>'}}
+else if(route==="about"){app.innerHTML='<span class="micro">CASE CLOSED AI / ABOUT</span><h1>Find the cause. Fix the problem. Prove the result.</h1><div class="panel"><h2>What this review build does</h2><p>Provides animated desktop-style presentation, a guided rule-based investigation for six issue categories, a pinned evidence board, suggested troubleshooting checks, and a local casebook.</p><h2>What it does not do yet</h2><p>The installed Windows app offers read-only health checks and optional local or hosted AI. It does not independently detect malware, automatically repair software, or independently verify that a fix worked. Desktop device diagnostics gather read-only system observations; user-reported clues remain distinct.</p><h2>Privacy</h2><p>Case notes are stored in this browser’s local storage without encryption. Do not enter passwords, secrets, or sensitive information.</p></div>'}}
 
 let deviceScan=null;
 let scanBusy=false;
@@ -144,7 +144,7 @@ function renderScan(){
 
 
 
-let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false,ticketNotice="";
+let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false,ticketNotice="",technicianNotes="";
 let caseScanBusy=false,caseScanError="",caseScanAt=null;
 let verifiedChecks=[],repeatScan=null,repeatScanning=false;
 let liveState=null,liveBusy=false,liveResult=null,liveError="",liveAnswers=[];
@@ -171,7 +171,7 @@ async function smartStart(forcedText){
   if(!(await acceptCaseScope(smartReport)))return;
   try{
     offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    offlineStage="questions";offlineError="";ticketNotice="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
+    offlineStage="questions";offlineError="";ticketNotice="";technicianNotes="";offlineSaved=false;verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
   renderSmart();
 }
@@ -183,7 +183,7 @@ function smartAnswer(questionId,value){
   }catch(e){offlineError=e.message||"Could not save your answer.";}
   renderSmart();
 }
-function smartRestart(){ticketNotice="";offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";caseScanAt=null;caseScanError="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
+function smartRestart(){ticketNotice="";technicianNotes="";offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";caseScanAt=null;caseScanError="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
 
 async function smartLocalStatus(){
   if(!window.caseClosedDevice?.localStatus)return;
@@ -271,7 +271,7 @@ function smartSave(outcome){
     status:outcome||"Investigated · not verified",
     findings:Object.entries(offlineSession.answers).map(([id,v])=>id+" — "+v),
     aiSummary:result.summary+" Likely direction: "+result.hypothesis.title+". "+result.hypothesis.reason,
-    verification:result.verification,steps:result.steps,possibilities:result.alternatives||[],reasoning:result.hypothesis.reason,evidence:(offlineSession.evidence||[]).map(x=>({title:x.title,status:x.status,summary:x.summary,evidence:x.evidence,source:x.source})),analysisSource:liveResult?(liveResult.mode==="local"?"Local Qwen3.5 ("+liveResult.model+")":"Hosted AI (user-consented)"):"Offline rules",verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,source:"Offline troubleshooting rules"
+    verification:result.verification,steps:result.steps,possibilities:result.alternatives||[],reasoning:result.hypothesis.reason,evidence:(offlineSession.evidence||[]).map(x=>({title:x.title,status:x.status,summary:x.summary,evidence:x.evidence,source:x.source})),analysisSource:liveResult?(liveResult.mode==="local"?"Local Qwen3.5 ("+liveResult.model+")":"Hosted AI (user-consented)"):"Offline rules",verificationChecks:verifiedChecks.slice(),repeatScanSummary:repeatScan?.summary||null,notes:technicianNotes,source:"Offline troubleshooting rules"
   };
   cases.unshift(item);save();offlineSaved=true;renderSmart();
 }
@@ -348,7 +348,8 @@ function renderSmart(){
         '<h3>What we know</h3><div class="timeline">'+Object.entries(offlineSession.answers).map(([key,value])=>'<div><b>'+offlineEscape(key.replace(/_/g," "))+'</b><p>'+offlineEscape(value)+'</p></div>').join('')+'</div>'+ 
         '<h3>Why this might be happening</h3><p>'+offlineEscape(report.hypothesis.reason)+'</p>'+ (report.alternatives?.length?'<h3>Possible causes being compared</h3><ol class="steps">'+report.alternatives.map(x=>'<li>'+offlineEscape(x)+'</li>').join('')+'</ol>':'')+
         '<h3>Six troubleshooting steps (in order)</h3><ol class="steps">'+report.steps.map((s,i)=>'<li><b>Check '+(i+1)+'.</b> '+offlineEscape(s)+'</li>').join('')+'</ol>'+
-        '<div class="actions"><button class="btn secondary" id="smart-copy-ticket">Copy IT ticket</button><button class="btn secondary" id="smart-download-ticket">Download IT ticket (.txt)</button></div>'+ 
+        '<section class="panel"><h3>Technician notes</h3><p class="small">Record what you actually tried, results and escalation details. Notes are stored in this browser and included in exports.</p><textarea id="smart-tech-notes" class="field" maxlength="2000" placeholder="Example: Tested HDMI input 2 with a known-good cable. No picture.">'+offlineEscape(technicianNotes)+'</textarea></section>'+
+         '<div class="actions"><button class="btn secondary" id="smart-copy-ticket">Copy IT ticket</button><button class="btn secondary" id="smart-download-ticket">Download IT ticket (.txt)</button></div>'+ 
          (ticketNotice?'<p role="status">'+offlineEscape(ticketNotice)+'</p>':'')+
          '<p class="small">Review and redact personal information before sharing the exported ticket.</p>'+
          '<h3>Verify the original problem</h3><p class="small">Run these checks against the original symptom. Check each item only after actually testing it.</p>'+
@@ -489,6 +490,8 @@ function renderSmart(){
     }catch(e){offlineError="Follow-up scan failed: "+(e.message||"unknown error");}
     finally{repeatScanning=false;renderSmart();}
   };
+  const notes=document.getElementById("smart-tech-notes");
+  if(notes)notes.oninput=()=>{technicianNotes=notes.value;};
   const download=document.getElementById("smart-download-ticket");
   if(download)download.onclick=()=>{
     try{downloadTicket(technicianTicket());ticketNotice="Ticket file downloaded.";offlineError="";}
