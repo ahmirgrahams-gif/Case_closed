@@ -4,6 +4,7 @@
 
 - Restored the original startup screen, animation, app mark and 3.6-second minimum timing exactly as requested. The appearance changes belong to the Install/Next/Finish setup experience before the app opens.
 - Retained the refined Windows installer header/sidebar and installer-only icon, plus the Mac drag-to-Applications disk-image background. The in-app mark and startup artwork remain the original design.
+- Kept sidebar buttons stable during asynchronous native capability loading, fixing an intermittent lost Casebook click after reload. A regression forces the refresh between pointer-down and pointer-up.
 - Rebuilt the Windows installer and universal Mac app with the same Mac compatibility, troubleshooting records and verification behavior from v0.11.0.
 
 

@@ -85,7 +85,15 @@ function navigate(r){
     shieldPollTimer=setInterval(()=>{if(!shieldBusy&&route==="companion")refreshShieldSetup();},10000);
   }
 }
-function renderNav(){nav.innerHTML=[["home","⌂  Home"],["smart","⌕  Open a case"],["scan","▤  Device scan"],["alerts","⚑  Alerts & files"],["updates","◷  Update log"],["companion","♜  Shield & website"],["tour","?  How it works"],["cases","▱  Casebook"],["about","ⓘ  About"]].map(([r,t])=>'<button data-route="'+r+'" class="'+(r===route?'active':'')+'">'+t+'</button>').join("");nav.querySelectorAll("button").forEach(b=>b.onclick=()=>navigate(b.dataset.route))}
+function renderNav(){
+  // Async capability/status refreshes must not replace a sidebar button while
+  // the user is pressing it; replacing that node can discard the click.
+  if(!nav.querySelector("button[data-route]")){
+    nav.innerHTML=[["home","⌂  Home"],["smart","⌕  Open a case"],["scan","▤  Device scan"],["alerts","⚑  Alerts & files"],["updates","◷  Update log"],["companion","♜  Shield & website"],["tour","?  How it works"],["cases","▱  Casebook"],["about","ⓘ  About"]].map(([r,t])=>'<button data-route="'+r+'">'+t+'</button>').join("");
+    nav.querySelectorAll("button[data-route]").forEach(button=>button.onclick=()=>navigate(button.dataset.route));
+  }
+  nav.querySelectorAll("button[data-route]").forEach(button=>button.classList.toggle("active",button.dataset.route===route));
+}
 function renderCasebook(){
  app.innerHTML='<span class="micro">ARCHIVE / LOCAL CASEBOOK</span><h1>Casebook</h1><p>Review the problem, observations, actions and outcome. Cases are saved in this browser profile only.</p>'+
   (cases.length?'<div class="case-list">'+cases.map(c=>{

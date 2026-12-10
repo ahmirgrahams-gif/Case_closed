@@ -5,23 +5,24 @@ const url=pathToFileURL(path.resolve(__dirname,'..','index.html')).href;
 
 // These tests exercise renderer behavior using an explicit macOS bridge mock.
 // They do not establish real macOS scans, login items, installation or file operations.
-async function openPlatform(page,native){
+async function openPlatform(page,native,{deferCapabilities=false}={}){
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(hasNative=>{
+ await page.addInitScript(({hasNative,deferCapabilities})=>{
   localStorage.setItem('caseClosedFirstRunTour_v2','done');
   window.__defenderRequests=0;
   window.__ollamaDownloads=0;
   window.__trashRequests=0;
   if(!hasNative)return;
-  const startupReason='This unsigned Mac review build does not configure login startup. Open the app manually.';
+  const startupReason='This Mac review build does not configure login startup. Open the app manually.';
   const monitor=()=>({background:false,notifications:true,autoStart:false,startupSupported:false,startupReason,
    monitor:{issues:[],history:{available:false,detections:[],reason:'Malware history is unavailable on macOS.'},checkedAt:null}});
-  window.caseClosedDevice={
-   capabilities:async()=>({native:true,platform:'darwin',platformName:'macOS',architecture:'arm64',
+  const capabilities={native:true,platform:'darwin',platformName:'macOS',architecture:'arm64',
     readOnlyHealthChecks:true,defenderQuickScan:false,defenderHistory:false,windowsSecurity:false,
     publisherSignature:false,fileReview:true,fileTrash:true,backgroundMonitoring:true,
-    malwareScan:false,startupAtLogin:false,startupReason}),
+    malwareScan:false,startupAtLogin:false,startupReason};
+  window.caseClosedDevice={
+   capabilities:()=>deferCapabilities?new Promise(resolve=>{window.__resolveCapabilities=()=>resolve(capabilities);}):Promise.resolve(capabilities),
    scan:async()=>({platform:'darwin',scannedAt:new Date().toISOString(),
     checks:[{id:'memory',title:'Memory snapshot',status:'unknown',summary:'Review Activity Monitor for memory pressure.',
      evidence:'8 GiB total; free memory alone does not determine pressure.',source:'OS memory snapshot',nextStep:'Open Activity Monitor.'}],
@@ -38,9 +39,9 @@ async function openPlatform(page,native){
    recycleFile:async()=>{window.__trashRequests++;return {moved:true,message:'File moved to Trash.'};},
    onLocalProgress:()=>()=>{},onShowPage:()=>{}
   };
- },native);
+ },{hasNative:native,deferCapabilities});
  await page.goto(url);
- if(native)await expect(page.locator('body')).toHaveClass(/native-mac/);
+ if(native&&!deferCapabilities)await expect(page.locator('body')).toHaveClass(/native-mac/);
  return errors;
 }
 async function monitorAnswers(page){
@@ -114,6 +115,30 @@ test('macOS guided investigation saves and reloads the complete observed resolut
  expect(record.stages.map(stage=>stage.id)).toEqual(['identify','theory','test','plan','verify','document']);
  expect(record.actionResults['0']).toBe(result);
  expect(record.verificationNotes).toBe(verification);
+ expect(errors).toEqual([]);
+});
+
+test('a capability refresh during a Casebook click preserves navigation after reload',async({page})=>{
+ const errors=await openPlatform(page,true,{deferCapabilities:true});
+ const symptom='Monitor says no signal';
+ await page.evaluate(report=>localStorage.setItem('ccai-cases-v1',JSON.stringify([{
+  id:'navigation-race',category:'Display',status:'Still open',report,
+  created:'Navigation regression fixture',openReason:'Waiting for a verified replacement cable.'
+ }])),symptom);
+ await page.reload();
+ const casebook=page.locator('button[data-route="cases"]');
+ const bounds=await casebook.boundingBox();
+ expect(bounds).not.toBeNull();
+ await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+ await page.mouse.down();
+ // Reproduce the race explicitly: the capability response rerenders the page
+ // between pointer-down and pointer-up, as a real native IPC response can.
+ await page.evaluate(()=>window.__resolveCapabilities());
+ await expect(page.locator('body')).toHaveClass(/native-mac/);
+ await page.mouse.up();
+ await expect(casebook).toHaveClass(/active/);
+ await expect(page.locator('.saved-case')).toContainText(symptom);
+ await expect(page.locator('.saved-case')).toContainText('Waiting for a verified replacement cable.');
  expect(errors).toEqual([]);
 });
 

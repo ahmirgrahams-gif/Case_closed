@@ -11,12 +11,12 @@ permissions:
   contents: read
 jobs:
   build:
-    name: Build universal app and test Apple Silicon
-    runs-on: macos-latest
+    name: Build universal app and test Intel
+    runs-on: macos-15-intel
     timeout-minutes: 25
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      CASE_CLOSED_SMOKE_EXPECT_ARCH: arm64
+      CASE_CLOSED_SMOKE_EXPECT_ARCH: x64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,7 +48,7 @@ jobs:
           test -f "$APP/Contents/Resources/case-closed-shield/desktop-bridge.js"
           test -f "$APP/Contents/Resources/website-preview/index.html"
           /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$APP/Contents/Info.plist"
-      - name: Launch packaged app and save a verified case on Apple Silicon
+      - name: Launch packaged app and save a verified case on Intel
         run: npm run test:mac -- "dist/mac-universal/Case Closed AI.app/Contents/MacOS/Case Closed AI"
       - name: Prepare Mac download
         run: |
@@ -71,16 +71,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: CaseClosedAI-Mac-AppleSilicon-smoke
+          name: CaseClosedAI-Mac-Intel-smoke
           path: dist/mac-smoke/
           if-no-files-found: ignore
-  intel:
-    name: Test same universal app on Intel
+  apple-silicon:
+    name: Test same universal app on Apple Silicon
     needs: build
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     timeout-minutes: 15
     env:
-      CASE_CLOSED_SMOKE_EXPECT_ARCH: x64
+      CASE_CLOSED_SMOKE_EXPECT_ARCH: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -96,11 +96,11 @@ jobs:
           mkdir -p dist/mac-universal
           ditto -x -k dist/qa/*-mac-universal.zip dist/mac-universal
           codesign --verify --deep --strict --verbose=2 "dist/mac-universal/Case Closed AI.app"
-      - name: Launch packaged app and save a verified case on Intel
+      - name: Launch packaged app and save a verified case on Apple Silicon
         run: npm run test:mac -- "dist/mac-universal/Case Closed AI.app/Contents/MacOS/Case Closed AI"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: CaseClosedAI-Mac-Intel-smoke
+          name: CaseClosedAI-Mac-AppleSilicon-smoke
           path: dist/mac-smoke/
           if-no-files-found: ignore

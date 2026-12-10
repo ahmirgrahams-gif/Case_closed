@@ -12,7 +12,7 @@ Version: **0.11.1**. The original startup screen, app mark and animation timing 
 
 ## Automated acceptance
 
-The `macos-review.yml` workflow builds on an Apple Silicon macOS runner, checks both architecture slices and the ad-hoc signature, and runs `scripts/mac-smoke.cjs` against the **packaged app**. A second Intel macOS 15 runner downloads that same app ZIP, verifies its signature and runs the same smoke test. The source-tree Electron executable and browser mocks are not substituted for this check.
+The `macos-review.yml` workflow builds on an Intel macOS 15 runner, checks both architecture slices and the ad-hoc signature, and runs `scripts/mac-smoke.cjs` against the **packaged app**. A second Apple Silicon macOS runner downloads that same app ZIP, verifies its signature and runs the same smoke test. The source-tree Electron executable and browser mocks are not substituted for this check.
 
 The smoke run checks the native platform/capability bridge, local CPU/memory/storage observations, the absence of Windows Defender controls on Mac, and a complete monitor case through answer selection, actual-action notes, verification, save and reload. Test case observations are scripted inputs, not a claim that physical hardware was repaired. Each run uses a temporary profile and leaves login/background monitoring disabled.
 
