@@ -16,7 +16,7 @@ jobs:
           node - <<'NODE'
           const fs=require("node:fs");
           const s=fs.readFileSync("site/index.html","utf8");
-          for (const text of ["Case Closed AI","Case Closed Shield","Download for Windows","Case Closed AI for Windows"]) {
+          for (const text of ["Case Closed AI","Case Closed Shield","Case Closed AI for Windows","Case Closed AI for Mac","windows-review.yml","macos-review.yml"]) {
             if (!s.includes(text)) throw Error("Missing website content: "+text);
           }
           console.log("Website content verified.");
@@ -24,9 +24,9 @@ jobs:
       - name: Package website
         run: |
           cd site
-          zip -qr ../CaseClosedAI-Website-v0.6.0.zip .
+          zip -qr ../CaseClosedAI-Website-v0.11.0.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: CaseClosedAI-Website-v0.6.0
-          path: CaseClosedAI-Website-v0.6.0.zip
+          name: CaseClosedAI-Website-v0.11.0
+          path: CaseClosedAI-Website-v0.11.0.zip
           if-no-files-found: error
