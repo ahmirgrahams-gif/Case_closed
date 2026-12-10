@@ -243,6 +243,7 @@ test("typed problem can reach live AI with explicit consent and get tailored ste
   await page.locator("#smart-cloud-begin").click();
   await expect(page.getByText(/QUESTION 1 OF 3/)).toBeVisible();
   // A new case entry is still available, and explicitly agreeing enables an actual request.
+  page.once("dialog",dialog=>dialog.accept());
   await page.locator("#smart-restart").click();
   await page.locator("#smart-report").fill("My laptop's Wi-Fi keeps cutting out but my phone works.");
   await page.locator("#smart-cloud-begin").click();
@@ -301,6 +302,7 @@ test("unknown typed symptom gives honest limitation and accepts extra free text"
   await expect(page.getByText(/not matched a specific troubleshooting guide/i)).toBeVisible();
   await openDetails(page,'case-refine-options');
   await page.locator("#smart-more").fill("Actually I see a Windows blue screen stop code 0x0000007E.");
+  page.once("dialog",dialog=>dialog.accept());
   await page.locator("#smart-refine").click();
   await finishDiagnosticQuestions(page);
   await expect(page.getByText("Windows stop error — investigate its exact code")).toBeVisible();

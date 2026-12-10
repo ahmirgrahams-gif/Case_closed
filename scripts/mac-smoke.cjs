@@ -247,6 +247,23 @@ async function main(){
   await mainPage.locator("#smart-plan-notes").fill(specimen.plan);
   await mainPage.locator('[data-attempt-index="0"]').check();
   await mainPage.locator('[data-action-result="0"]').fill(specimen.result);
+  await expect(mainPage.locator("#draft-status")).toHaveAttribute("data-state","saved");
+  assert.deepEqual(await readSavedCases(mainPage),[],"A recovered draft must not masquerade as a saved case");
+  phase("Quitting with an unfinished case, then recovering its actual observations");
+  await closeApp();
+  await launchApp();
+  await expect(mainPage.locator("#draft-resume")).toBeVisible();
+  await mainPage.locator("#draft-resume").click();
+  await expect(mainPage.locator("body")).toHaveClass(/presentation-mode/);
+  await expectPresentationStage(mainPage,"plan");
+  await expect(mainPage.locator("#smart-theory-result")).toHaveValue(specimen.theory);
+  await expect(mainPage.locator("#smart-plan-notes")).toHaveValue(specimen.plan);
+  await expect(mainPage.locator('[data-attempt-index="0"]')).toBeChecked();
+  await expect(mainPage.locator('[data-action-result="0"]')).toHaveValue(specimen.result);
+  await expect(mainPage.locator("#smart-verification-notes")).toHaveValue("");
+  await expect(mainPage.locator("#smart-fixed")).toBeDisabled();
+  assert.deepEqual(await readSavedCases(mainPage),[],"Draft recovery created an archived case prematurely");
+  summary.draftRecoveredAfterQuit=true;
   await mainPage.locator("#demo-next").click();
   await expectPresentationStage(mainPage,"verify");
   await expect(mainPage.locator(".demo-fact")).toContainText("Verification repeats the original task");
@@ -310,7 +327,7 @@ async function main(){
   await fs.writeFile(path.join(outputDir,"synthetic-case-ticket.txt"),restoredTicket,"utf8");
   await captureStartupPreview(runtime.arch);
   summary.passed=true;
-  phase("PASS: packaged launch, macOS native scan, presentation workflow, case save/restart and exact ticket export");
+  phase("PASS: packaged launch, macOS native scan, draft recovery, presentation workflow, case save/restart and exact ticket export");
 }
 
 (async()=>{

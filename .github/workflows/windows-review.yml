@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'package.json', 'browser-extension/**', 'desktop/**', 'assets/**', 'scripts/**', 'test/**', 'test-ui/**', 'playwright.config.cjs', '.github/workflows/windows-review.yml']
+    paths: ['index.html', 'src/**', 'package.json', 'browser-extension/**', 'desktop/**', 'assets/**', 'scripts/**', 'windows-qa/**', 'test/**', 'test-ui/**', 'playwright.config.cjs', '.github/workflows/windows-review.yml']
 concurrency:
   group: windows-review-${{ github.ref }}
   cancel-in-progress: true
@@ -69,6 +69,25 @@ jobs:
           $manifest = Get-Content $shield -Raw | ConvertFrom-Json
           if ($manifest.version -ne '0.9.0') { throw "Unexpected Shield version: $($manifest.version)" }
           Write-Host "The packaged Windows app contains Shield v0.9 and local website preview."
+      - name: Install and exercise the actual Windows review app
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $setup = Get-ChildItem dist/CaseClosedAI-*-Setup.exe | Select-Object -First 1
+          if (-not $setup) { throw 'The Windows installer is missing.' }
+          $appDir = Join-Path $env:RUNNER_TEMP 'case-closed-installed'
+          $installed = Start-Process -FilePath $setup.FullName -ArgumentList '/S', "/D=$appDir" -PassThru -Wait
+          if ($installed.ExitCode -ne 0) { throw "Installer failed with code $($installed.ExitCode)." }
+          $appExe = Join-Path $appDir 'Case Closed AI.exe'
+          if (-not (Test-Path $appExe)) { throw "Installed app was not found: $appExe" }
+          npm run test:windows -- "$appExe"
+          if ($LASTEXITCODE -ne 0) { throw 'The installed Windows app smoke test failed.' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CaseClosedAI-Windows-native-smoke
+          path: dist/windows-smoke/
+          if-no-files-found: ignore
       - name: Include installation and presentation guide
         shell: pwsh
         run: |

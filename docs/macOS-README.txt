@@ -1,11 +1,11 @@
-CASE CLOSED AI 0.12.0 — MAC REVIEW BUILD
+CASE CLOSED AI 0.13.0 — MAC REVIEW BUILD
 
 Requires macOS 11 (Big Sur) or later.
 The universal app includes Apple Silicon (M-series) and Intel executables.
 
 INSTALL
 1. Extract the downloaded ZIP.
-2. Double-click CaseClosedAI-0.12.0-mac-universal.dmg.
+2. Double-click CaseClosedAI-0.13.0-mac-universal.dmg.
 3. Drag Case Closed AI to Applications in the window that opens.
 4. Wait for the copy to finish, then open the app from Applications.
 5. Eject the disk image after installation.
@@ -20,12 +20,18 @@ Do not disable Gatekeeper or remove security protections system-wide.
 Managed school/work Macs may require administrator approval.
 
 TRY THE DEMO
-Choose Start demo for the focused "Monitor says no signal" presentation.
+Choose Start five-minute demo for the focused "Monitor says no signal" presentation.
 Use DEMO-DAY-GUIDE.md for the five-minute speaking outline. Answer the three
 questions, record the action you actually tried and its result, complete the
 theory-test and plan notes, then record verification before saving as resolved.
 If you cannot safely verify the result, save it open with a reason and next step.
 Casebook saves the reported problem, likely cause, observations and outcome.
+
+CONTINUE LATER
+Unfinished work is saved as one local draft. After reopening the app, choose
+Resume draft on Home. Continue an open case from Casebook to record follow-up
+work and explicitly update the same case. Resolving still requires verification.
+If a save error is shown, keep the app open and preserve your notes before quitting.
 
 WHAT WORKS ON MAC
 - Offline troubleshooting, complete local case records and text exports.

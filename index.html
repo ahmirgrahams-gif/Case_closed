@@ -42,17 +42,32 @@ body.presentation-mode .main{max-width:1040px}body.presentation-mode .investigat
 <svg class="titlebar-logo" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg>
 <span class="titlebar-name">CASE CLOSED AI</span><span class="titlebar-status">INVESTIGATION DESK</span>
 </header>
-<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Review build v0.12.0 · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
+<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Review build v0.13.0 · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
 <script src="src/offline-investigator.js"></script>
 <script src="src/problem-analysis.js"></script>
 <script src="src/hardware-investigation.js"></script>
 <script src="src/case-workflow.js"></script>
+<script src="src/case-drafts.js"></script>
 <script src="src/technician-report.js"></script>
 <script src="src/support-scope.js"></script>
 <script>
 "use strict";
 const app=document.querySelector("#app"),intro=document.querySelector("#intro"),nav=document.querySelector("#nav"),storeKey="ccai-cases-v1";
-const cases=JSON.parse(localStorage.getItem(storeKey)||"[]");let route="home",category="Wi-Fi",report="",active=null,stage="question",findings=[],questionIndex=0,solution=null;
+let casebookLoadError='',casebookStoredRaw=null;
+function readCasebookRecords(){
+ try{
+  casebookStoredRaw=localStorage.getItem(storeKey);
+  if(casebookStoredRaw===null)return [];
+  const records=JSON.parse(casebookStoredRaw),object=value=>value&&typeof value==='object'&&!Array.isArray(value);
+  if(!Array.isArray(records)||records.some(record=>!object(record)||
+   ['answers','steps','stages','verification','attemptedSteps','verificationChecks','findings'].some(key=>record[key]!=null&&!Array.isArray(record[key]))||
+   (record.answers||[]).some(answer=>!object(answer))||(record.stages||[]).some(stage=>!object(stage)||!Array.isArray(stage.entries)||stage.entries.some(entry=>!object(entry)))))
+   throw Error('The saved Casebook has an unsupported structure.');
+  return records;
+ }catch(error){casebookLoadError='The saved Casebook could not be read. Its stored data has not been changed. '+error.message;return [];}
+}
+function preference(key){try{return localStorage.getItem(key);}catch{return null;}}
+const cases=readCasebookRecords();let route="home",category="Wi-Fi",report="",active=null,stage="question",findings=[],questionIndex=0,solution=null;
 const scenarios={
 "Wi-Fi":{q:[{text:"Do other devices also lose internet access?",options:["Yes, multiple devices","No, only this device","I'm not sure"]},{text:"Does the problem happen across different Wi-Fi networks?",options:["Yes, everywhere","Only on this network","I haven't tested"]}],steps:["Check whether other devices are affected.","Restart your router only if you have permission and doing so will not interrupt important work.","Forget and reconnect to the network on the affected device.","Check for updates using the device manufacturer's official support tools.","Test connectivity again before marking the case resolved."]},
 "Computer":{q:[{text:"Which symptom is most noticeable?",options:["Slow performance","Unexpected restart","An app is freezing"]},{text:"Did this start after a change?",options:["After an update","After installing software","No clear change"]}],steps:["Save open work before troubleshooting.","Check available disk space and running applications.","Install trusted OS and application updates.","Restart once if safe, then reproduce the original problem."]},
@@ -93,6 +108,7 @@ function navigate(r){
     setMoreToolsOpen(true);
     if(presentationMode){presentationMode=false;document.body.classList.remove('presentation-mode');}
   }
+  persistDraft();
   route=r;render();
   if(r==="companion"&&!shieldPollTimer){
     shieldPollTimer=setInterval(()=>{if(!shieldBusy&&route==="companion")refreshShieldSetup();},10000);
@@ -121,7 +137,9 @@ function setMoreToolsOpen(open){
 }
 function renderCasebook(){
  if(presentationMode){renderPresentationCasebook();return;}
- app.innerHTML='<span class="micro">ARCHIVE / LOCAL CASEBOOK</span><h1>Casebook</h1><p>Review the problem, observations, actions and outcome. Cases are saved in this browser profile only.</p>'+
+ app.innerHTML='<span class="micro">ARCHIVE / LOCAL CASEBOOK</span><h1>Casebook</h1><p>Review the problem, observations, actions and outcome. Continue an open case when more evidence is available.</p>'+draftStatusMarkup()+
+  (casebookLoadError?'<section class="panel" id="casebook-load-error"><p role="alert">'+html(casebookLoadError)+'</p>'+(casebookStoredRaw!==null?'<button class="btn secondary" id="casebook-export-raw">Export unreadable Casebook (.json)</button>':'')+'</section>':'')+
+  (casebookNotice?'<p role="alert" id="casebook-notice">'+html(casebookNotice)+'</p>':'')+
   (cases.length?'<div class="case-list">'+cases.map(c=>{
    const answers=Array.isArray(c.answers)?c.answers:[];
    const steps=Array.isArray(c.steps)?c.steps:[];
@@ -131,21 +149,23 @@ function renderCasebook(){
     '<h4>Diagnostic answers</h4>'+(answers.length?'<ul class="steps">'+answers.map(a=>'<li><b>'+html(a.question)+'</b> '+html(a.answer)+'</li>').join('')+'</ul>':'<p>'+html((c.findings||[]).join('\n')||"Not recorded in this older case")+'</p>')+
     '<h4>Theory test and observed result</h4><p>'+html(c.theoryTestResult||"Not recorded")+'</p><h4>Plan and fix</h4><p>'+html(c.planNotes||"Not recorded")+'</p>'+
     '<h4>Actions actually attempted</h4><ol class="steps">'+(steps.length?steps.map((step,i)=>'<li>'+((c.attemptedSteps||[]).includes(i)?'✓ Tried: ':'Not recorded as tried: ')+html(step)+((c.attemptedSteps||[]).includes(i)?'<p><b>Observed result:</b> '+html(c.actionResults?.[i]||"Not recorded in this older case")+'</p>':'')+'</li>').join(''):'<li>No attempted actions recorded.</li>')+'</ol>'+
-    '<h4>Verification / why still open</h4><p>'+html(c.verificationNotes||"No observed retest recorded")+'</p>'+(c.openReason?'<p><b>Why still open:</b> '+html(c.openReason)+'</p>':'')+'<ul class="steps">'+(c.verification||[]).map((v,i)=>'<li>'+((c.verificationChecks||[]).includes(i)?'✓ Verified by user: ':'Not verified: ')+html(v)+'</li>').join('')+'</ul>'+
+    '<h4>Verification / why still open</h4><p>'+html(c.verificationNotes||"No observed retest recorded")+'</p>'+(c.openReason?'<p><b>'+(window.CaseClosedDrafts.isResolved(c)?'Previous open reason:':'Why still open:')+'</b> '+html(c.openReason)+'</p>':'')+'<ul class="steps">'+(c.verification||[]).map((v,i)=>'<li>'+((c.verificationChecks||[]).includes(i)?'✓ Verified by user: ':'Not verified: ')+html(v)+'</li>').join('')+'</ul>'+
     '<h4>Technician notes</h4><p>'+html(c.notes||"None recorded")+'</p>'+
     (stages.length?'<details><summary>Six troubleshooting stages — complete record</summary>'+stages.map((stage,i)=>'<section class="method-stage" data-workflow-stage="'+html(stage.id)+'"><h4>'+(i+1)+'. '+html(stage.title)+'</h4>'+stage.entries.map(entry=>'<p><b>'+html(entry.label)+':</b> '+html(entry.value)+'</p>').join('')+'</section>').join('')+'</details>':'<p class="small">This older case predates the six-stage record.</p>')+
-    '<div class="actions"><button class="btn secondary" data-ticket-download="'+html(String(c.id))+'">Export ticket (.txt)</button></div></article>';
-  }).join('')+'</div>':'<div class="panel empty">No cases yet. Open an investigation to create one.</div>')+
+    '<div class="actions">'+(!window.CaseClosedDrafts.isResolved(c)?'<button class="btn" data-case-continue="'+html(String(c.id))+'">Continue open case</button>':'')+'<button class="btn secondary" data-ticket-download="'+html(String(c.id))+'">Export ticket (.txt)</button></div></article>';
+  }).join('')+'</div>':(casebookLoadError?'':'<div class="panel empty">No cases yet. Open an investigation to create one.</div>'))+
   '<div class="actions"><button id="newcase" class="btn">Open a case</button><button id="clear" class="btn secondary">Delete local case history</button></div>';
  document.querySelectorAll('[data-ticket-download]').forEach(button=>button.onclick=()=>{
   const chosen=cases.find(c=>String(c.id)===button.dataset.ticketDownload);
   if(chosen)try{downloadTicket(technicianTicket(chosen));}catch(e){alert('Cannot export case: '+e.message);}
  });
+ document.querySelectorAll('[data-case-continue]').forEach(button=>button.onclick=()=>continueSavedCase(button.dataset.caseContinue));
+ const rawExport=document.getElementById('casebook-export-raw');if(rawExport)rawExport.onclick=()=>downloadLocalJson(casebookStoredRaw,'case-closed-casebook-recovery.json');
  document.getElementById('newcase').onclick=()=>navigate('smart');
- document.getElementById('clear').onclick=()=>{if(confirm('Permanently delete case history saved in this browser?')){cases.length=0;save();render();}};
+ document.getElementById('clear').onclick=()=>{if(confirm('Permanently delete case history saved in this browser?')){try{localStorage.setItem(storeKey,'[]');cases.length=0;casebookLoadError='';casebookNotice='';casebookStoredRaw='[]';}catch(error){casebookNotice='Case history was not deleted: '+error.message;}render();}};
 }
 function renderHome(){
- app.innerHTML='<section class="hero"><div class="hero-copy"><span class="micro eyebrow">CASE CLOSED AI / YOUR INVESTIGATION DESK</span><h1>Don’t guess.<br>Investigate.</h1>'+
+ app.innerHTML=draftRecoveryCard()+draftStatusMarkup()+(casebookLoadError?'<p role="alert">'+html(casebookLoadError)+' Open Casebook to export its stored data.</p>':'')+'<section class="hero"><div class="hero-copy"><span class="micro eyebrow">CASE CLOSED AI / YOUR INVESTIGATION DESK</span><h1>Don’t guess.<br>Investigate.</h1>'+
   '<p>For students, home users and IT support: find a likely cause, record what you tried, and verify the result.</p>'+
   '<div class="actions"><button class="btn" id="start-demo">'+(presentationMode?'Resume five-minute demo':'Start five-minute demo')+'</button><button class="btn secondary" id="open">Open a case</button><button class="btn secondary" id="casebook">View casebook</button></div>'+
   '<p class="home-caption">One monitor problem. Three questions. A clear, saved record. The demo uses the real guide; enter only what you observe.</p>'+
@@ -161,6 +181,7 @@ function renderHome(){
  document.getElementById('devicecheck').onclick=()=>navigate('scan');
  document.getElementById('shield-home').onclick=()=>navigate('companion');
  const exit=document.getElementById('home-exit-demo');if(exit)exit.onclick=exitPresentation;
+ bindDraftRecovery();
 }
 function render(){renderNav();if(route==="tour"){route="home";render();showTutorial(0);return;}if(route==="smart"){renderSmart();return;}if(route==="alerts"){renderAlerts();return;}if(route==="updates"){renderUpdates();return;}if(route==="companion"){renderCompanion();return;}if(route==="scan"){renderScan();return;}if(route==="home"){renderHome();}
 else if(route==="new"){navigate("smart");return;}
@@ -250,6 +271,8 @@ function renderScan(){
 let smartReport="",smartEvidence=[],offlineSession=null,offlineError="",offlineStage="intake",offlineSaved=false,ticketNotice="",technicianNotes="";
 let presentationMode=false,presentationStage="identify",presentationChecksOpen=false;
 let caseEvidenceExpanded=false,caseAIExpanded=false,caseRefineExpanded=false;
+let draftRecovery={snapshot:null,raw:null,error:''},activeDraftLoaded=false,draftStatus='',draftStatusState='',casebookNotice='';
+let editingCaseId=null,restoredAnalysisSource='';
 let caseScanBusy=false,caseScanError="",caseScanAt=null;
 let caseDraft={actionResults:{},theoryTestResult:"",planNotes:"",verificationNotes:"",openReason:""};
 let savedCaseId=null,draftCaseId="CC-"+Date.now(),draftCreated=new Date().toISOString(),recordedReport=null;
@@ -257,18 +280,115 @@ let verifiedChecks=[],attemptedSteps=[],repeatScan=null,repeatScanning=false;
 let liveState=null,liveBusy=false,liveResult=null,liveError="",liveAnswers=[];
 let localState=null,localBusy=false,localPullBusy=false,localProgress="",localError="";
 let scopeError="";
-let localModel=localStorage.getItem("caseClosedLocalModel")==="qwen3.5:9b"?"qwen3.5:9b":localStorage.getItem("caseClosedLocalModel")==="qwen3.5:2b"?"qwen3.5:2b":"qwen3.5:4b";
+let localModel=preference("caseClosedLocalModel")==="qwen3.5:9b"?"qwen3.5:9b":preference("caseClosedLocalModel")==="qwen3.5:2b"?"qwen3.5:2b":"qwen3.5:4b";
 function offlineEscape(value){return html(value||"");}
-function resetCaseRecord(){
+function resetCaseRecord(preserveIdentity=false){
  caseDraft={actionResults:{},theoryTestResult:"",planNotes:"",verificationNotes:"",openReason:""};
- savedCaseId=null;draftCaseId="CC-"+Date.now();draftCreated=new Date().toISOString();recordedReport=null;
+ savedCaseId=null;if(!preserveIdentity){draftCaseId="CC-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);draftCreated=new Date().toISOString();editingCaseId=null;}
+ recordedReport=null;restoredAnalysisSource='';
  attemptedSteps=[];verifiedChecks=[];technicianNotes="";ticketNotice="";repeatScan=null;
  offlineSaved=false;localBusy=false;liveBusy=false;repeatScanning=false;
+ caseScanBusy=false;
  liveResult=null;liveAnswers=[];liveError="";localError="";
 }
 function confirmDiscardCase(){
- const hasWork=attemptedSteps.length||technicianNotes.trim()||Object.values(caseDraft).some(value=>typeof value==='string'&&value.trim());
- return offlineSaved||!hasWork||confirm('This will discard the unsaved observations in this case. Cancel to save or download the current case first. Start a new investigation?');
+ const hasWork=(!offlineSaved&&(smartReport.trim()||offlineSession||attemptedSteps.length||technicianNotes.trim()||Object.values(caseDraft).some(value=>typeof value==='string'&&value.trim())))||draftRecovery.raw!==null;
+ return !hasWork||confirm('Replace the unfinished draft? Its unsaved answers and observations will be discarded. Saved Casebook records will stay unchanged.');
+}
+function draftState(){
+ const complete=offlineSession&&!CaseClosedOffline.nextQuestion(offlineSession);
+ return {caseId:draftCaseId,created:draftCreated,sourceCaseId:editingCaseId,
+  symptom:offlineSession?.symptom||smartReport,session:offlineSession,
+  evidence:offlineSession?.evidence||smartEvidence,fields:{...caseDraft,actionResults:{...caseDraft.actionResults},notes:technicianNotes},
+  attemptedSteps:[...attemptedSteps],verificationChecks:[...verifiedChecks],
+  report:complete?(recordedReport||smartLiveReport(CaseClosedOffline.explain(offlineSession))):null,
+  followups:liveAnswers,liveResult,analysisSource:investigationMeta().analysisSource,repeatScan,caseScanAt,
+  presentationMode,presentationStage};
+}
+function updateDraftStatus(){
+ const status=document.getElementById('draft-status');
+ if(status){status.dataset.state=draftStatusState;status.textContent=draftStatus;status.hidden=!draftStatus;status.setAttribute('role',draftStatusState==='error'?'alert':'status');}
+}
+function draftStatusMarkup(){return '<p class="small draft-status" id="draft-status" data-state="'+html(draftStatusState)+'" role="'+(draftStatusState==='error'?'alert':'status')+'" '+(!draftStatus?'hidden':'')+'>'+html(draftStatus)+'</p>';}
+function downloadLocalJson(raw,filename){
+ const blob=new Blob([raw],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function loadDraftRecovery(){
+ try{draftRecovery=window.CaseClosedDrafts.read(localStorage);}
+ catch(error){draftRecovery={snapshot:null,raw:null,error:'Local draft storage is unavailable: '+error.message};}
+ if(draftRecovery.error){draftStatus=draftRecovery.error;draftStatusState='error';}
+}
+function persistDraft(){
+ if(offlineSaved||(!activeDraftLoaded&&draftRecovery.raw!==null))return;
+ try{
+  const state=draftState();
+  if(!window.CaseClosedDrafts.hasContent(state))return;
+  const snapshot=window.CaseClosedDrafts.write(localStorage,state);
+  draftRecovery={snapshot,raw:JSON.stringify(snapshot),error:''};activeDraftLoaded=true;
+  draftStatus='Draft saved on this device. You can quit and resume it from Home.';draftStatusState='saved';
+ }catch(error){draftStatus='Draft not saved: '+(error.message||'Local storage is unavailable.')+' Keep this window open or export your work.';draftStatusState='error';}
+ updateDraftStatus();
+}
+function clearStoredDraft(){
+ try{window.CaseClosedDrafts.remove(localStorage);draftRecovery={snapshot:null,raw:null,error:''};draftStatus='';draftStatusState='';activeDraftLoaded=false;return true;}
+ catch(error){draftStatus='Could not remove the local draft: '+error.message;draftStatusState='error';updateDraftStatus();return false;}
+}
+function draftRecoveryCard(){
+ const current=activeDraftLoaded&&!offlineSaved;
+ if(draftRecovery.raw===null&&!draftRecovery.error&&!current)return '';
+ const snapshot=current?{symptom:offlineSession?.symptom||smartReport}:draftRecovery.snapshot;
+ return '<section class="panel draft-recovery" aria-label="Unfinished case"><span class="tag">UNFINISHED CASE · LOCAL DRAFT</span><h2>'+(snapshot?html(snapshot.symptom||'Untitled draft'):'Draft needs attention')+'</h2>'+
+  (draftRecovery.error?'<p role="alert">'+html(draftRecovery.error)+'</p>':'<p>Your answers and observations are ready to continue. Viewing other pages does not discard them.</p>')+
+  '<div class="actions">'+(snapshot?'<button class="btn" id="draft-resume">Resume draft</button>':'')+
+  (draftRecovery.raw!==null||current?'<button class="btn secondary" id="draft-export">'+(current?'Export current draft (.json)':'Export saved draft (.json)')+'</button><button class="btn secondary" id="draft-discard">Discard draft</button>':'')+'</div></section>';
+}
+function bindDraftRecovery(){
+ const resume=document.getElementById('draft-resume');if(resume)resume.onclick=resumeDraft;
+ const discard=document.getElementById('draft-discard');if(discard)discard.onclick=()=>{
+  if(!confirm('Discard this unfinished draft? Saved Casebook records will stay unchanged.'))return;
+  if(!clearStoredDraft()){render();return;}
+  resetCaseRecord();offlineSession=null;smartReport='';smartEvidence=[];offlineStage='intake';presentationMode=false;document.body.classList.remove('presentation-mode');render();
+ };
+ const exportDraft=document.getElementById('draft-export');if(exportDraft)exportDraft.onclick=()=>{
+  try{const raw=activeDraftLoaded&&!offlineSaved?JSON.stringify(window.CaseClosedDrafts.create(draftState()),null,2):draftRecovery.raw||'';downloadLocalJson(raw,'case-closed-unfinished-draft.json');}
+  catch(error){draftStatus='Draft export failed: '+error.message;draftStatusState='error';updateDraftStatus();}
+ };
+}
+function applyRestoredDraft(restored){
+ resetCaseRecord();draftCaseId=restored.caseId;draftCreated=restored.created;editingCaseId=restored.sourceCaseId;
+ smartReport=restored.symptom;offlineSession=restored.session;smartEvidence=JSON.parse(JSON.stringify(restored.evidence));
+ caseDraft={actionResults:{...restored.fields.actionResults},theoryTestResult:restored.fields.theoryTestResult||'',planNotes:restored.fields.planNotes||'',verificationNotes:restored.fields.verificationNotes||'',openReason:restored.fields.openReason||''};
+ technicianNotes=restored.fields.notes||'';attemptedSteps=[...restored.attemptedSteps];verifiedChecks=[...restored.verificationChecks];
+ recordedReport=restored.report;liveResult=restored.liveResult;liveAnswers=restored.followups||[];restoredAnalysisSource=restored.analysisSource||'';
+ repeatScan=restored.repeatScan;caseScanAt=restored.caseScanAt;offlineSaved=false;savedCaseId=null;activeDraftLoaded=true;
+ offlineStage=offlineSession?(CaseClosedOffline.nextQuestion(offlineSession)?'questions':'results'):'intake';
+ presentationMode=restored.presentationMode===true;presentationStage=offlineStage==='results'?restored.presentationStage:'identify';
+ document.body.classList.toggle('presentation-mode',presentationMode);offlineError='';scopeError='';caseScanError='';casebookNotice='';
+}
+function resumeDraft(){
+ if(activeDraftLoaded&&!offlineSaved){navigate('smart');return;}
+ if(!draftRecovery.snapshot)return;
+ if(activeDraftLoaded&&!offlineSaved&&draftCaseId===draftRecovery.snapshot.caseId){navigate('smart');return;}
+ try{
+  const snapshot=draftRecovery.snapshot,existing=cases.find(item=>String(item.id)===snapshot.caseId);
+  if(existing&&window.CaseClosedDrafts.isResolved(existing))throw Error('This case is already resolved. Its saved record stays read-only; export or discard the leftover draft.');
+  const restored=window.CaseClosedDrafts.restore(snapshot,CaseClosedOffline);
+  applyRestoredDraft(restored);draftStatus='Draft restored from this device. Your recorded answers and observations are unchanged.';draftStatusState='restored';navigate('smart');
+ }catch(error){draftRecovery.error=error.message;draftStatus='Draft could not be resumed: '+error.message;draftStatusState='error';render();}
+}
+function continueSavedCase(id){
+ const record=cases.find(item=>String(item.id)===String(id));
+ if(!record)return;
+ if(draftRecovery.snapshot?.caseId===String(record.id)&&!window.CaseClosedDrafts.isResolved(record)){resumeDraft();return;}
+ try{
+  const snapshot=window.CaseClosedDrafts.fromSaved(record,CaseClosedOffline);
+  const restored=window.CaseClosedDrafts.restore(snapshot,CaseClosedOffline);
+  if(!confirmDiscardCase())return;
+  if(!clearStoredDraft())return;
+  const keepPresentation=presentationMode;
+  applyRestoredDraft({...restored,presentationMode:keepPresentation});persistDraft();navigate('smart');
+ }catch(error){casebookNotice=error.message;renderCasebook();}
 }
 const PRESENTATION_STEPS=[
  {id:'identify',short:'Identify',time:'0:00–1:10',cue:'Introduce the audience: students, home users and IT support. Report the problem, then answer the three questions from observation.'},
@@ -280,16 +400,17 @@ const PRESENTATION_STEPS=[
 ];
 function startPresentation(){
  if(!confirmDiscardCase())return;
+ if(!clearStoredDraft())return;
  resetCaseRecord();
  presentationMode=true;presentationStage='identify';presentationChecksOpen=false;
  offlineSession=null;offlineStage='intake';offlineError='';scopeError='';
  smartReport='Monitor says no signal';smartEvidence=[];caseScanAt=null;caseScanError='';
- document.body.classList.add('presentation-mode');
+ activeDraftLoaded=true;document.body.classList.add('presentation-mode');persistDraft();
  setMoreToolsOpen(false);navigate('smart');
  document.getElementById('smart-report')?.focus();
 }
 function exitPresentation(){
- presentationMode=false;document.body.classList.remove('presentation-mode');render();
+ presentationMode=false;document.body.classList.remove('presentation-mode');persistDraft();render();
 }
 function presentationHeader(saved=false){
  const current=saved?'document':presentationStage;
@@ -306,7 +427,7 @@ function focusPresentationStage(){
 }
 function showPresentationStage(id){
  if(!PRESENTATION_STEPS.some(step=>step.id===id)||!offlineSession||CaseClosedOffline.nextQuestion(offlineSession)||offlineSaved)return;
- presentationStage=id;if(route!=='smart')navigate('smart');else renderSmart();focusPresentationStage();
+ presentationStage=id;persistDraft();if(route!=='smart')navigate('smart');else renderSmart();focusPresentationStage();
 }
 function presentationNavigation(){
  const index=PRESENTATION_STEPS.findIndex(step=>step.id===presentationStage);
@@ -327,17 +448,18 @@ function bindPresentationControls(){
 function renderPresentationCasebook(){
  const saved=cases.find(item=>item.id===savedCaseId);
  if(!saved){
-  app.innerHTML=presentationHeader()+'<section class="panel"><h2>Your case is still in progress</h2><p>Finish the guide and save the real outcome to show its complete record here.</p><button class="btn" id="demo-resume">Return to demo</button></section>';
+  app.innerHTML=presentationHeader()+draftStatusMarkup()+'<section class="panel"><h2>Your case is still in progress</h2><p>Finish the guide and save the real outcome to show its complete record here.</p><button class="btn" id="demo-resume">Return to demo</button></section>';
   bindPresentationControls();document.getElementById('demo-resume').onclick=()=>navigate('smart');return;
  }
  const attempted=(saved.attemptedSteps||[]).map(index=>({step:saved.steps[index],result:saved.actionResults?.[index]}));
- app.innerHTML=presentationHeader(true)+'<article class="panel saved-case demo-saved" data-case-id="'+html(saved.id)+'"><span class="status '+(saved.resolved?'done':'')+'">'+(saved.resolved?'RESOLVED · USER VERIFIED':'OPEN · FOLLOW-UP NEEDED')+'</span><h2>'+html(saved.report)+'</h2><p class="small">Saved on this device. The complete six-stage record remains available after you close the app.</p>'+
+ app.innerHTML=presentationHeader(true)+draftStatusMarkup()+(casebookNotice?'<p role="alert" id="casebook-notice">'+html(casebookNotice)+'</p>':'')+'<article class="panel saved-case demo-saved" data-case-id="'+html(saved.id)+'"><span class="status '+(saved.resolved?'done':'')+'">'+(saved.resolved?'RESOLVED · USER VERIFIED':'OPEN · FOLLOW-UP NEEDED')+'</span><h2>'+html(saved.report)+'</h2><p class="small">Saved on this device. The complete six-stage record remains available after you close the app.</p>'+
   '<div class="saved-summary"><div><h3>Likely cause (unconfirmed)</h3><p>'+html(saved.likelyCause||'Further investigation needed')+'</p></div><div><h3>Verification / why still open</h3><p>'+html(saved.resolved?saved.verificationNotes:saved.openReason)+'</p></div></div>'+
   '<h3>Actions actually attempted</h3>'+(attempted.length?'<ul class="steps">'+attempted.map(item=>'<li>'+html(item.step)+'<p><b>Observed result:</b> '+html(item.result)+'</p></li>').join('')+'</ul>':'<p>No physical checks were recorded as attempted.</p>')+
   '<details class="optional-tools"><summary>View complete six-stage record</summary>'+saved.stages.map((stage,index)=>'<section class="method-stage" data-workflow-stage="'+html(stage.id)+'"><h3>'+(index+1)+'. '+html(stage.title)+'</h3>'+stage.entries.map(entry=>'<p><b>'+html(entry.label)+':</b> '+html(entry.value)+'</p>').join('')+'</section>').join('')+'</details>'+
-  '<div class="actions"><button class="btn" id="demo-download-ticket">Export complete case (.txt)</button><button class="btn secondary" id="demo-return-record">Review saved investigation</button></div></article>';
+  '<div class="actions">'+(!window.CaseClosedDrafts.isResolved(saved)?'<button class="btn" data-case-continue="'+html(saved.id)+'">Continue open case</button>':'')+'<button class="btn" id="demo-download-ticket">Export complete case (.txt)</button><button class="btn secondary" id="demo-return-record">Review saved investigation</button></div></article>';
  bindPresentationControls();
  document.getElementById('demo-return-record').onclick=()=>navigate('smart');
+ document.querySelectorAll('[data-case-continue]').forEach(button=>button.onclick=()=>continueSavedCase(button.dataset.caseContinue));
  document.getElementById('demo-download-ticket').onclick=()=>{try{downloadTicket(technicianTicket(saved));}catch(error){alert('Cannot export case: '+error.message);}};
 }
 function renderResolutionReadiness(result,validation){
@@ -353,7 +475,7 @@ function renderResolutionReadiness(result,validation){
 }
 function investigationMeta(){
  return {...caseDraft,actionResults:{...caseDraft.actionResults},id:draftCaseId,created:draftCreated,
-  analysisSource:liveResult?(liveResult.mode==="local"?"Offline guides with local Qwen3.5 explanation":"Offline guides with hosted AI explanation (user-consented)"):"Offline guided rules",
+  analysisSource:liveResult?(liveResult.mode==="local"?"Offline guides with local Qwen3.5 explanation":"Offline guides with hosted AI explanation (user-consented)"):(restoredAnalysisSource||"Offline guided rules"),
   repeatScanSummary:repeatScan?.summary||"",notes:technicianNotes,attemptedSteps:attemptedSteps.slice(),followups:liveAnswers.slice()};
 }
 function smartAIAnswers(){
@@ -435,14 +557,20 @@ async function acceptCaseScope(text){
 }
 async function smartStart(forcedText){
   const raw=document.getElementById("smart-report");
-  if(typeof forcedText==="string")smartReport=forcedText;
-  else if(raw)smartReport=raw.value;
-  if(!(await acceptCaseScope(smartReport)))return;
+  const proposed=typeof forcedText==='string'?forcedText:(raw?raw.value:smartReport);
+  if(!(await acceptCaseScope(proposed)))return;
   try{
-    offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);
-    resetCaseRecord();
+    const nextSession=CaseClosedOffline.createSession(proposed,smartEvidence);
+    nextSession.evidence=JSON.parse(JSON.stringify(smartEvidence));
+    if(typeof forcedText==='string'&&smartReport.trim()&&forcedText!==smartReport){
+      if(!confirmDiscardCase()||!clearStoredDraft())return;
+      resetCaseRecord();
+    }
+    smartReport=proposed;offlineSession=nextSession;
+    resetCaseRecord(true);activeDraftLoaded=true;
     offlineStage="questions";offlineError="";ticketNotice="";technicianNotes="";offlineSaved=false;verifiedChecks=[];attemptedSteps=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];localError="";
   }catch(e){offlineError=e.message||"Describe your problem to continue.";}
+  persistDraft();
   renderSmart();
   if(presentationMode)focusPresentationStage();
 }
@@ -452,10 +580,11 @@ function smartAnswer(questionId,value){
     if(!CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="results";verifiedChecks=[];attemptedSteps=[];if(presentationMode)presentationStage='theory';}
     offlineError="";
   }catch(e){offlineError=e.message||"Could not save your answer.";}
+  persistDraft();
   renderSmart();
   if(presentationMode)focusPresentationStage();
 }
-function smartRestart(){if(!confirmDiscardCase())return;resetCaseRecord();ticketNotice="";technicianNotes="";attemptedSteps=[];offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";caseScanAt=null;caseScanError="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
+function smartRestart(){if(!confirmDiscardCase()||!clearStoredDraft())return;resetCaseRecord();ticketNotice="";technicianNotes="";attemptedSteps=[];offlineSession=null;offlineStage="intake";offlineError="";offlineSaved=false;smartEvidence=[];smartReport="";caseScanAt=null;caseScanError="";verifiedChecks=[];repeatScan=null;liveResult=null;liveError="";liveAnswers=[];scopeError="";renderSmart();}
 
 async function smartLocalStatus(){
   if(!window.caseClosedDevice?.localStatus)return;
@@ -485,15 +614,16 @@ async function smartUseLocal(answer){
     if(!(await acceptCaseScope(smartReport)))return;
     try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
     catch(e){offlineError=e?.message||"Describe your problem first.";renderSmart();return;}
-    resetCaseRecord();offlineStage="questions";offlineSaved=false;verifiedChecks=[];
+    offlineSession.evidence=JSON.parse(JSON.stringify(smartEvidence));resetCaseRecord(true);activeDraftLoaded=true;offlineStage="questions";offlineSaved=false;verifiedChecks=[];
     liveResult=null;liveAnswers=[];
+    persistDraft();
   }
   if(CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="questions";localError="Answer three diagnostic questions before starting AI analysis.";renderSmart();return;}
   if(answer){
     liveAnswers.push({question:liveResult?.question||"Follow-up",answer});
   }
   const activeSession=offlineSession,activeCaseId=draftCaseId;
-  localBusy=true;localError="";liveError="";renderSmart();
+  localBusy=true;localError="";liveError="";persistDraft();renderSmart();
   try{
     const result=await window.caseClosedDevice.localInvestigate({
       model:localModel,symptom:offlineSession.symptom,answers:smartAIAnswers(),evidence:smartEvidence
@@ -504,7 +634,7 @@ async function smartUseLocal(answer){
     if(offlineSession!==activeSession||draftCaseId!==activeCaseId)return;
     localError="Local Qwen3.5 investigation failed: "+(e?.message||"Unknown error")+
       " Offline guidance remains available.";
-  }finally{if(offlineSession===activeSession&&draftCaseId===activeCaseId){localBusy=false;if(route==='smart')renderSmart();}}
+  }finally{if(offlineSession===activeSession&&draftCaseId===activeCaseId){localBusy=false;persistDraft();if(route==='smart')renderSmart();}}
 }
 async function smartUseCloud(answer){
   if(liveBusy||localBusy||offlineSaved)return;
@@ -514,14 +644,14 @@ async function smartUseCloud(answer){
     if(!(await acceptCaseScope(smartReport)))return;
     try{offlineSession=CaseClosedOffline.createSession(smartReport,smartEvidence);}
     catch(e){offlineError=e.message;renderSmart();return;}
-    resetCaseRecord();offlineStage="questions";offlineSaved=false;verifiedChecks=[];
+    offlineSession.evidence=JSON.parse(JSON.stringify(smartEvidence));resetCaseRecord(true);activeDraftLoaded=true;offlineStage="questions";offlineSaved=false;verifiedChecks=[];persistDraft();
   }
   if(CaseClosedOffline.nextQuestion(offlineSession)){offlineStage="questions";liveError="Answer three diagnostic questions before starting AI analysis.";renderSmart();return;}
   const confirmed=answer?true:document.getElementById("cloud-consent")?.checked===true;
   if(!confirmed){liveError="Select the consent checkbox to send this investigation to the online AI. Offline troubleshooting remains available.";renderSmart();return;}
   if(answer)liveAnswers.push({question:liveResult?.question||"Follow-up",answer});
   const activeSession=offlineSession,activeCaseId=draftCaseId;
-  liveBusy=true;liveError="";renderSmart();
+  liveBusy=true;liveError="";persistDraft();renderSmart();
   try{
     const result=await window.caseClosedDevice.cloudInvestigate({
       symptom:offlineSession.symptom,answers:smartAIAnswers(),evidence:smartEvidence,consent:true
@@ -529,7 +659,7 @@ async function smartUseCloud(answer){
     if(offlineSession!==activeSession||draftCaseId!==activeCaseId)return;
     liveResult=result;verifiedChecks=[];offlineError="";
   }catch(e){if(offlineSession===activeSession&&draftCaseId===activeCaseId)liveError=e?.message||"Live AI is unavailable. Offline steps are still shown.";}
-  finally{if(offlineSession===activeSession&&draftCaseId===activeCaseId){liveBusy=false;if(route==='smart')renderSmart();}}
+  finally{if(offlineSession===activeSession&&draftCaseId===activeCaseId){liveBusy=false;persistDraft();if(route==='smart')renderSmart();}}
 }
 function smartLiveReport(report){
  if(recordedReport)return {...recordedReport,summary:liveResult?.summary||recordedReport.summary};
@@ -547,7 +677,7 @@ function smartSave(outcome){
  const validation=outcomeValidation(result,resolved);
  if(!validation.valid){offlineError=validation.errors.join(' ');renderSmart();return;}
  const meta=investigationMeta();
- if(resolved)meta.openReason='';
+ if(resolved)meta.openReason=editingCaseId?(cases.find(record=>String(record.id)===String(editingCaseId))?.openReason||''):'';
  const ticket=window.CaseClosedTicket.fromInvestigation(offlineSession,result,verifiedChecks,outcome,meta);
  const item={id:ticket.id,ticketId:ticket.id,created:ticket.created,category:ticket.category,report:ticket.symptom,status:ticket.status,
   answers:ticket.answers,findings:ticket.questions,likelyCause:ticket.likelyCause,reasoning:ticket.reasoning,
@@ -556,10 +686,19 @@ function smartSave(outcome){
   theoryTest:ticket.theoryTest,prevention:ticket.prevention,resolved:ticket.resolved,
   theoryTestResult:ticket.theoryTestResult,planNotes:ticket.planNotes,verificationNotes:ticket.verificationNotes,openReason:ticket.openReason,
   stages:ticket.stages,possibilities:ticket.possibilities,evidence:ticket.evidence,analysisSource:ticket.analysisSource,
-  repeatScanSummary:ticket.repeatScanSummary,notes:ticket.notes,source:'Case Closed AI 0.12.0'};
+  repeatScanSummary:ticket.repeatScanSummary,notes:ticket.notes,source:'Case Closed AI 0.13.0'};
  try{
-  localStorage.setItem(storeKey,JSON.stringify([item,...cases]));
-  cases.unshift(item);savedCaseId=item.id;offlineSaved=true;offlineError='';
+  const existing=JSON.parse(localStorage.getItem(storeKey)||'[]');
+  if(!Array.isArray(existing))throw Error('The existing Casebook is not readable. It has not been overwritten.');
+  const index=existing.findIndex(record=>String(record.id)===String(editingCaseId||item.id));
+  if(editingCaseId&&index<0)throw Error('The original saved case is no longer available. Export this draft before starting a new case.');
+  if(index>=0&&window.CaseClosedDrafts.isResolved(existing[index]))throw Error('The saved case is already resolved and remains read-only.');
+  item.resumeData=window.CaseClosedDrafts.create(draftState());
+  if(index>=0){item.updatedAt=new Date().toISOString();existing[index]={...existing[index],...item};}
+  else existing.unshift(item);
+  localStorage.setItem(storeKey,JSON.stringify(existing));
+  cases.splice(0,cases.length,...existing);savedCaseId=item.id;offlineSaved=true;offlineError='';
+  if(!clearStoredDraft()){draftStatus='Case saved, but the leftover draft could not be removed. '+draftStatus;draftStatusState='error';}
  }catch(e){offlineError='The case could not be saved. Your draft is still here; download the ticket before closing the app. '+(e.message||'Storage unavailable.');}
  renderSmart();
 }
@@ -587,12 +726,17 @@ function renderSmart(){
     app.innerHTML='<div class="panel"><h2>Investigation engine unavailable</h2><p>Some application files failed to load. Please reinstall the latest version.</p></div>';
     return;
   }
+  if(!activeDraftLoaded&&!offlineSaved&&draftRecovery.raw!==null){
+    app.innerHTML='<span class="micro">YOUR UNFINISHED CASE</span><h1>Pick up where you left off.</h1>'+draftRecoveryCard()+draftStatusMarkup();bindDraftRecovery();return;
+  }
   const evidenceDisclosure=document.getElementById('case-evidence-options'),aiDisclosure=document.getElementById('case-ai-options'),refineDisclosure=document.getElementById('case-refine-options'),extraChecks=document.getElementById('demo-extra-checks');
   if(evidenceDisclosure)caseEvidenceExpanded=evidenceDisclosure.open;
   if(aiDisclosure)caseAIExpanded=aiDisclosure.open;
   if(refineDisclosure)caseRefineExpanded=refineDisclosure.open;
   if(extraChecks)presentationChecksOpen=extraChecks.open;
   let screen=presentationMode?presentationHeader(offlineSaved):'<span class="micro">CASE CLOSED AI / OPEN A CASE</span><h1>What is going wrong?</h1><p>Describe the problem. Answer three questions. Record the work and the result.</p>'+workflowOverview();
+  screen+=draftStatusMarkup();
+  if(editingCaseId&&!offlineSaved)screen+='<p class="small">Continuing saved open case '+html(editingCaseId)+'. The saved record stays unchanged until you save this update.</p>';
   if(isMacDesktop())screen+='<p class="small platform-guidance">You can document this Mac or another computer. Hardware guides cover serviceable PC parts. On a Mac, follow the model’s service instructions; do not open or reseat integrated memory or storage.</p>';
   if(offlineStage==="intake"||!offlineSession){
     screen+='<section class="panel primary-intake"><h2>1. Identify the problem</h2><label for="smart-report"><b>'+(presentationMode?'Start with the reported problem':'Tell us what is happening')+'</b></label>'+
@@ -637,7 +781,7 @@ function renderSmart(){
   if(liveError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(liveError)+'</p>';
   if(localError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(localError)+'</p>';
   if(scopeError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(scopeError)+'</p>';
-  screen+='<div class="footer"><span class="build-version">CASE CLOSED AI v0.12.0</span> · OFFLINE GUIDES · OPTIONAL AI · USER-REPORTED VERIFICATION</div>';
+  screen+='<div class="footer"><span class="build-version">CASE CLOSED AI v0.13.0</span> · OFFLINE GUIDES · OPTIONAL AI · USER-REPORTED VERIFICATION</div>';
   app.innerHTML=screen;
   bindPresentationControls();
   for(const [id,saveOpen] of [['case-evidence-options',open=>{caseEvidenceExpanded=open;}],['case-ai-options',open=>{caseAIExpanded=open;}],['case-refine-options',open=>{caseRefineExpanded=open;}]]){
@@ -683,22 +827,24 @@ function renderSmart(){
   const attachScan=document.getElementById("smart-evidence-scan");
   if(attachScan)attachScan.onclick=async()=>{
     if(caseScanBusy)return;
+    const activeCaseId=draftCaseId,activeSession=offlineSession;
     const typed=document.getElementById("smart-report");
     if(typed)smartReport=typed.value;
     caseScanBusy=true;caseScanError="";renderSmart();
     try{
       const result=await window.caseClosedDevice.scan({internet:false});
+      if(draftCaseId!==activeCaseId||offlineSession!==activeSession)return;
       if(!result||!Array.isArray(result.checks))throw Error("The device health check returned no valid measurements.");
       deviceScan=result;caseScanAt=result.scannedAt||new Date().toISOString();
       smartEvidence=result.checks.filter(x=>x&&typeof x.title==="string"&&typeof x.source==="string").slice(0,8);
       if(!smartEvidence.length)caseScanError="No supported measurements were available. You can still type your issue.";
-    }catch(e){caseScanError="Device check failed: "+(e.message||"unknown error");}
-    finally{caseScanBusy=false;renderSmart();}
+    }catch(e){if(draftCaseId===activeCaseId&&offlineSession===activeSession)caseScanError="Device check failed: "+(e.message||"unknown error");}
+    finally{if(draftCaseId===activeCaseId&&offlineSession===activeSession){caseScanBusy=false;persistDraft();renderSmart();}}
   };
   const begin=document.getElementById("smart-begin");
   if(begin)begin.onclick=smartStart;
   if(input){
-    input.oninput=()=>{smartReport=input.value;};
+    input.oninput=()=>{smartReport=input.value;activeDraftLoaded=true;persistDraft();};
     input.onkeydown=event=>{
       if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){
         event.preventDefault();smartStart();
@@ -709,9 +855,9 @@ function renderSmart(){
   if(refine)refine.onclick=()=>{
     const more=document.getElementById("smart-more")?.value.trim();
     if(!more){offlineError="Describe what else happened or paste the exact error message.";renderSmart();return;}
-    if(!confirmDiscardCase())return;
-    smartReport=(offlineSession?.symptom||smartReport)+"\nAdditional information: "+more;
-    offlineSession=null;offlineStage="intake";smartStart(smartReport);
+    if(!confirmDiscardCase()||!clearStoredDraft())return;
+    const updated=(offlineSession?.symptom||smartReport)+"\nAdditional information: "+more;
+    resetCaseRecord();smartReport=updated;offlineSession=null;offlineStage="intake";activeDraftLoaded=true;smartStart(smartReport);
   };
   document.querySelectorAll("[data-starter]").forEach(b=>b.onclick=()=>{
     const choice=offline.starters[Number(b.dataset.starter)];
@@ -728,6 +874,7 @@ function renderSmart(){
     const i=Number(input.dataset.attemptIndex);
     if(input.checked)lockCaseReport();
     attemptedSteps=input.checked?[...new Set([...attemptedSteps,i])]:attemptedSteps.filter(x=>x!==i);
+    persistDraft();
     renderSmart();
   });
   document.querySelectorAll("[data-verify-index]").forEach(input=>input.onchange=()=>{
@@ -735,6 +882,7 @@ function renderSmart(){
     const i=Number(input.dataset.verifyIndex);
     if(input.checked)lockCaseReport();
     verifiedChecks=input.checked?[...new Set([...verifiedChecks,i])]:verifiedChecks.filter(x=>x!==i);
+    persistDraft();
     renderSmart();
   });
   const recheck=document.getElementById("smart-recheck");
@@ -754,18 +902,18 @@ function renderSmart(){
         "Previous attention findings: "+before.length+". Now above threshold: "+improved+"; still need attention: "+unchanged+"; unavailable: "+unknown+". This is one snapshot, not proof the original symptom is fixed.":
         "Scan completed; no original attention finding matched a current result. Symptom verification still requires manual testing."};
     }catch(e){if(offlineSession===activeSession&&draftCaseId===activeCaseId)offlineError="Follow-up scan failed: "+(e.message||"unknown error");}
-    finally{if(offlineSession===activeSession&&draftCaseId===activeCaseId){repeatScanning=false;if(route==='smart')renderSmart();}}
+    finally{if(offlineSession===activeSession&&draftCaseId===activeCaseId){repeatScanning=false;persistDraft();if(route==='smart')renderSmart();}}
   };
   document.querySelectorAll('[data-action-result]').forEach(input=>input.oninput=()=>{
     if(offlineSaved)return;
-    lockCaseReport();caseDraft.actionResults[Number(input.dataset.actionResult)]=input.value;updateSaveControls();
+    lockCaseReport();caseDraft.actionResults[Number(input.dataset.actionResult)]=input.value;persistDraft();updateSaveControls();
   });
   for(const [id,key] of [['smart-theory-result','theoryTestResult'],['smart-plan-notes','planNotes'],['smart-verification-notes','verificationNotes'],['smart-open-reason','openReason']]){
     const field=document.getElementById(id);
-    if(field)field.oninput=()=>{if(offlineSaved)return;if(field.value.trim())lockCaseReport();caseDraft[key]=field.value;updateSaveControls();};
+    if(field)field.oninput=()=>{if(offlineSaved)return;if(field.value.trim())lockCaseReport();caseDraft[key]=field.value;persistDraft();updateSaveControls();};
   }
   const notes=document.getElementById("smart-tech-notes");
-  if(notes)notes.oninput=()=>{if(!offlineSaved)technicianNotes=notes.value;};
+  if(notes)notes.oninput=()=>{if(!offlineSaved){technicianNotes=notes.value;persistDraft();}};
   const download=document.getElementById("smart-download-ticket");
   if(download)download.onclick=()=>{
     try{downloadTicket(technicianTicket());ticketNotice="Ticket file downloaded.";offlineError="";}
@@ -888,6 +1036,11 @@ function renderCompanion(){
 
 function renderUpdates(){
   const entries=[
+    {version:"0.13.0",date:"December 10, 2026",items:[
+      "Added automatic local draft saving and Resume draft after quitting or restarting, including answers, observations and presentation stage.",
+      "Open cases can now continue with their original identity and evidence. Explicitly saving updates the same case; resolved records stay read-only.",
+      "Added visible storage-error recovery and exports, safe handling of incompatible older records, and protection against stale scan results entering another draft."
+    ]},
     {version:"0.12.0",date:"December 10, 2026",items:[
       "Added a five-minute presentation path through the real monitor guide, with six focused stages and short speaker cues.",
       "Simplified navigation to Home, Open a case and Casebook; additional tools and AI setup remain available through optional sections.",
@@ -1132,6 +1285,8 @@ if(window.caseClosedDevice?.onLocalProgress){
     if(display)display.textContent=localProgress;
   });
 }
+loadDraftRecovery();
+window.addEventListener('beforeunload',()=>persistDraft());
 render();
-if(!localStorage.getItem(TOUR_KEY))showTutorial(0);
+if(!preference(TOUR_KEY)&&!casebookLoadError&&!draftRecovery.error)showTutorial(0);
 </script></body></html>

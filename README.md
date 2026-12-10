@@ -8,7 +8,7 @@
 
 1. Open the link above and choose the newest **successful** run on the **main** branch.
 2. Under **Artifacts**, select **CaseClosedAI-Windows-review-unsigned**. GitHub may ask you to sign in to download workflow artifacts.
-3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.12.0-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
+3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.13.0-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
 4. Keep Microsoft Defender enabled. The installer is **unsigned**, so Windows SmartScreen may flag its unverified publisher. Do not bypass security warnings unless you trust the source and understand the risk.
 
 **Official releases:** [View published releases](https://github.com/ahmirgrahams-gif/Case_closed/releases/latest). No GitHub Release is published yet. An Actions artifact is a **review/test build**, not a signed or independently verified production release. Workflow artifacts expire, so the latest successful run must be checked.
@@ -18,7 +18,7 @@
 **[Download Case Closed AI for Mac (latest successful build)](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/macos-review.yml?query=branch%3Amain+is%3Asuccess)**
 
 1. Select the newest successful run on `main`, then download **CaseClosedAI-Mac-universal-review** under Artifacts.
-2. Extract the ZIP and open `CaseClosedAI-0.12.0-mac-universal.dmg` (or the version named in your download).
+2. Extract the ZIP and open `CaseClosedAI-0.13.0-mac-universal.dmg` (or the version named in your download).
 3. Drag **Case Closed AI** to **Applications**, wait for the copy to finish, then launch it from Applications.
 
 The universal app includes **Apple Silicon and Intel** executables and requires **macOS 11 or later**. It has an **ad-hoc integrity signature**, not an Apple Developer ID signature or Apple notarization. macOS may warn about an unverified developer. Read [Apple's guidance](https://support.apple.com/en-us/102445) and the included `START-HERE.txt`; an app-specific exception should only be made for a download you trust. A managed Mac may require its administrator's approval. Do not disable system-wide protection.
@@ -27,11 +27,19 @@ The Mac version includes offline investigations, complete Casebook records/expor
 
 ## Five-minute presentation
 
-Choose **Start demo** for a focused monitor investigation using the real troubleshooting rules and local Casebook. The walkthrough keeps the problem, three diagnostic questions, likely cause, observed check, verification and saved case in one clear route. Answers and results are entered by the presenter; the app does not invent a successful repair. If verification is unavailable, save an open case with the reason and next step.
+Choose **Start five-minute demo** for a focused monitor investigation using the real troubleshooting rules and local Casebook. The walkthrough keeps the problem, three diagnostic questions, likely cause, observed check, verification and saved case in one clear route. Answers and results are entered by the presenter; the app does not invent a successful repair. If verification is unavailable, save an open case with the reason and next step.
 
 Core navigation emphasizes Home, Open a case and Casebook. Additional scanning, AI and security tools remain optional. The original smooth startup animation is preserved; installation artwork is updated separately.
 
 The included [Demo Day guide](docs/demo-day-checklist.md) provides a five-minute outline, three IT facts, teammate/judge preparation and a real-laptop rehearsal checklist.
+
+## Continue real troubleshooting across restarts
+
+Version 0.13.0 adds local recovery for one unfinished investigation. After restarting the app, use **Resume draft** on Home to recover the recorded answers, attempted actions and observations. Saving a case remains an explicit action. If the local storage write fails, the app reports that the work has not been saved.
+
+Saved open cases can be continued from Casebook. The next explicit save updates the same case instead of creating a duplicate, and resolving it still requires the full action and verification record. The previous saved outcome stays intact while you work on the continuation. Existing resolved records stay read-only.
+
+Drafts and cases stay in the app's local profile; they are not cloud backups or encrypted records. Export a case ticket when you need a separate copy. The [reliability validation record](docs/reliability-validation.md) distinguishes automated acceptance from the team's real-device rehearsal.
 
 ## Mac compatibility and installation polish
 

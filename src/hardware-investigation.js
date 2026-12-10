@@ -176,6 +176,80 @@
     return { ...(plans[a.comparison] || plans.untested), verification: displayVerification };
   }
 
+  // Apple references for the Mac storage path:
+  // https://support.apple.com/guide/disk-utility/dskud6b39edb/mac (devices vs volumes)
+  // https://support.apple.com/guide/disk-utility/dskutl1027/mac (mount an existing volume)
+  // https://support.apple.com/guide/mac-help/mchlf779ae93/mac (connections and System Information)
+  // https://support.apple.com/guide/mac-help/mchlp1039/mac (Finder visibility)
+  // https://support.apple.com/102282 (accessory approval on Apple silicon laptops)
+  // https://support.apple.com/102611 (backup before repair; service when a device remains absent)
+  function macDriveGuide(session) {
+    const a=session.answers,protect=a.data!=="no",external=a.hardware==="usb"||a.hardware==="thunderbolt";
+    const connection=a.hardware==="usb"?"USB":a.hardware==="thunderbolt"?"Thunderbolt":a.hardware==="internal"?"internal":"unidentified";
+    const dataRule=a.data==="yes"
+      ? "Important unbacked-up files were reported. Avoid writes, First Aid, initialization, erasing and partition changes until the data is protected or a recovery specialist advises the next action."
+      : a.data==="unknown"
+        ? "The drive's contents and backup status are unknown. Treat it as containing important files; do not write, run First Aid, initialize, erase or repartition until the owner confirms the data is protected."
+        : "No important files were reported. Confirm the exact disk identity and ownership before any change; a missing drive does not justify erasing or initializing it.";
+    const diskView="Open Disk Utility from Applications > Utilities, choose View > Show All Devices, and record the disk model, capacity, volumes and mount status. Inspect only; do not choose Erase, Partition or Initialize.";
+    const systemView="Hold Option and choose Apple menu > System Information. Inspect the matching USB, Thunderbolt or storage entry under Hardware and record the device/enclosure name. An enclosure appearing there does not prove that its disk or files are readable.";
+    const internal="Record the exact Mac model, chip and storage configuration. Do not open the Mac or reseat integrated storage or memory. Use Apple's model-specific service guidance; if internal storage remains absent, arrange Apple or qualified service. If macOS cannot start, follow the model's macOS Recovery instructions to inspect Disk Utility without erasing or reinstalling.";
+    const internalHistory="Record the last successful macOS startup, any startup symbol/error and whether the problem followed a repair or update. Keep that history for model-specific service; do not open the Mac or reseat integrated storage or memory.";
+    const identifyConnection="Identify the Mac model, drive/enclosure model and whether storage is internal, USB or Thunderbolt before changing connections. Connector shape alone does not identify the protocol. Use the documented compatible cable/port; do not open the Mac or enclosure.";
+    const physical=external
+      ? "Safely eject any mounted volume before disconnecting. Check the enclosure's specified power source and use a known-working "+connection+" data cable with a compatible Mac port, directly instead of through a hub. Change one cable or port at a time and record detection. A USB-C-shaped connector alone does not establish "+connection+" compatibility."
+      : a.hardware==="internal"?internalHistory:identifyConnection;
+    const preserve=protect
+      ? "Preserve the available observations. Do not repeat reconnect, mount or repair attempts on a drive holding unprotected or uncertain data; obtain backup or recovery advice before further testing."
+      : physical;
+    const approval=external
+      ? "On an Apple silicon Mac laptop, unlock the Mac and approve this known accessory if macOS asks. Record any denied-connection or power warning; keep accessory security enabled. Confirm the enclosure/cable supports this Mac and macOS version."
+      : a.hardware==="internal"?internal:"Record whether the drive is new or previously worked, the exact macOS version and any recent change. Confirm the drive/enclosure maker's documented model and protocol support before choosing a connection test.";
+    const mount=protect
+      ? "If a volume is listed, record whether it is mounted, locked or unrecognized. Ask the owner for backup/recovery guidance before mounting or repairing an unreadable volume; do not enter passwords into the case notes."
+      : "For an identified, healthy existing volume with protected data, select the volume in Disk Utility and use Mount once if needed. Record any error and stop if it fails. A new blank or unrecognized disk needs a separate owner-approved setup plan; do not initialize or erase it here.";
+    const finder="If the intended volume is mounted, check Finder's Settings (Preferences on older macOS) > Sidebar and General for the relevant hard/external disk display options. Record whether the disk was merely hidden, remains unmounted or shows an error.";
+    const stop="Stop for unusual HDD clicking, heat, electrical damage or repeated disappearance. If detection or access still fails, save the observations and arrange qualified service or data recovery; do not run destructive resets or erase the disk.";
+    const verify="After a safe correction, confirm the same disk and expected capacity remain visible in Disk Utility. If safe, open an existing non-sensitive file and repeat the original task; for a new blank disk, record that no existing-file check applies and keep any unfinished setup open.";
+    let title,reason,lead,second,third,fourth,theoryTest;
+    if(a.location==="disk_utility"){
+      title="Mac volume visibility or mount state needs checking";
+      reason="The disk was reported in Disk Utility but not Finder. That supports checking the existing volume's mount/visibility state before assuming the drive has failed.";
+      lead="The disk appears in Disk Utility: confirm its exact model and whether the intended existing volume is mounted, locked or unrecognized. "+dataRule;
+      second=finder;third=mount;fourth=a.hardware==="internal"?internal:external?"For this external "+connection+" drive, keep the current working connection while checking the volume. "+approval:identifyConnection;
+      theoryTest="Compare the intended volume's mount status in Disk Utility with Finder visibility without changing the cable. "+(protect?"Record the result and protect the data before a mount or repair attempt.":"If the known existing volume is healthy, one Mount or Finder visibility correction can distinguish a presentation issue from a connection fault.");
+    }else if(a.location==="system_information"){
+      title="Mac device detection without a visible storage volume";
+      reason="System Information lists a device, but Disk Utility has not shown the expected disk/volume. Detection of a controller or enclosure alone does not establish usable storage.";
+      lead="Record the exact System Information entry, then inspect Disk Utility with Show All Devices. Distinguish a detected enclosure/controller from an actual disk and volume. "+dataRule;
+      second=approval;third=preserve;fourth="Check the drive/enclosure maker's supported Mac model, connection protocol and macOS compatibility. Keep exact error text and the last working configuration; do not install an unrelated driver or change disk format as a guess.";
+      theoryTest="Compare the System Information device entry with the physical-disk and volume entries in Disk Utility; record where detection stops. "+(protect?"Use existing observations before recovery advice; do not repeat failed connection tests.":"If external, compare only one documented compatible cable or direct port and record whether the disk appears.");
+    }else if(a.location==="sometimes"){
+      title=protect?"Intermittent Mac storage: protect data before further tests":"Intermittent "+connection+" Mac storage connection";
+      reason="The drive appears and disappears. This may involve its connection, enclosure, power or storage, but the observations do not identify a failed component.";
+      lead=(protect?"Stop repeated connection and repair attempts; preserve the last detection/error and obtain recovery advice before more tests. ":"Record when the drive disappears and whether it vanishes from Disk Utility, System Information or only Finder. ")+dataRule;
+      second=protect?"Using information already available, record the exact Mac and drive/enclosure models, connection type, last successful read and backup location. Do not stress the drive with repeated scans.":systemView;
+      third=preserve;fourth=approval;
+      theoryTest=protect?"Use the recorded disconnect pattern and last successful read to plan data recovery before any further comparison.":a.hardware==="internal"?"Compare the recorded disk visibility and startup/error history with the exact Mac model's service guidance; do not open or reseat integrated storage.":external?"Compare one safe "+connection+" connection condition at a time and observe the same original task; an intermittent success alone does not prove a repair.":"Identify the drive and its connection type, then choose a documented compatible comparison; do not swap a cable or open equipment while the connection type is unknown.";
+    }else if(a.location==="missing"){
+      title=a.hardware==="internal"?"Internal Mac storage detection needs service":external?"External "+connection+" drive detection needs isolation":"Mac storage connection needs identification";
+      reason="Neither Disk Utility nor System Information reportedly shows the expected storage. Confirm the correct device views and the connection type before attributing the fault to the drive.";
+      lead=(a.hardware==="internal"?"Internal storage is absent: record the Mac model and Disk Utility observation, then use model-specific recovery/service guidance. ":external?"The external "+connection+" drive is absent: check its accessible power, compatible cable/port and any macOS accessory prompt without opening equipment. ":identifyConnection+" ")+dataRule;
+      second=diskView;third=preserve;fourth=approval;
+      theoryTest=a.hardware==="internal"?"Confirm whether the intended internal disk is visible in Disk Utility, using the model's Recovery instructions if macOS cannot start. Keep it open for service when absent; do not reseat integrated storage.":protect?"Use existing device-view and external-power observations to obtain data-safe recovery advice before further comparisons.":"After confirming the connection type, compare one compatible cable or direct port at a time and record Disk Utility and System Information detection.";
+    }else{
+      title="Mac storage visibility needs checking";
+      reason="The Mac's storage views have not been checked. First distinguish a hidden/unmounted volume from a device that is not detected.";
+      lead=diskView+" "+dataRule;second=systemView;third=a.hardware==="internal"?internal:external?approval:identifyConnection;fourth="Record whether the disk appears in Disk Utility, only in System Information, intermittently, or nowhere. Use the observed result to choose the next comparison; do not infer a failed drive from its absence in Finder.";
+      theoryTest="Inspect Disk Utility with Show All Devices and the matching System Information hardware entry, without changing the disk. Record the actual visibility and connection type before choosing a repair.";
+    }
+    return {title,reason:reason+" "+dataRule,
+      alternatives:a.location==="disk_utility"?["Finder display setting or an unmounted/locked existing volume","Volume/filesystem compatibility or an unresolved storage error"]:[external?connection+" cable, port, power, accessory approval or enclosure issue":a.hardware==="internal"?"Internal storage or model-specific hardware/service issue":"Connection type or device visibility has not been established","Storage media, volume or compatible-controller issue requiring further evidence"],
+      steps:[lead,second,third,fourth,stop,verify],
+      verification:["Confirm the intended disk, model and capacity remain visible in Disk Utility; record the connection and volume state.","If safe, repeat the original access task with an existing non-sensitive file. If no volume/file test applies or the original task still fails, document the remaining work and keep the case open."],
+      theoryTest,prevention:external?"Keep a verified backup, record the compatible "+connection+" cable/enclosure and power source, and eject mounted external volumes before unplugging.":"Maintain a verified backup and record the exact Mac model and supported storage/service configuration; follow its documented service path."};
+  }
+
   function driveGuide(session) {
     const a = session.answers;
     const protect = a.data !== "no";
@@ -310,6 +384,17 @@
       question("source","What kind of computer and power supply is it?",[["desktop","Desktop plugged into wall"],["laptop","Laptop with charger"],["unknown","Not sure"]]),
       question("comparison","Have you tested a known-working outlet and compatible power source?",[["yes","Yes, still fails"],["no","Not yet"],["partial","Only one of those"]])],guide:powerGuide}
   ];
+  const macDriveQuestions=[
+    question("location","Where does macOS show the drive?",[["disk_utility","In Disk Utility, but not in Finder"],["system_information","Only in System Information"],["missing","In neither place after checking"],["sometimes","It appears and disappears"],["unknown","I have not checked yet"]]),
+    question("data","Does the drive contain important files that are not backed up?",[["yes","Yes, important files"],["no","No important files"],["unknown","Not sure"]]),
+    question("hardware","How is this drive connected to the Mac?",[["usb","External USB (including USB-C)"],["thunderbolt","External Thunderbolt"],["internal","Internal storage"],["unknown","Not sure"]])
+  ];
+  function explicitMacStorage(text){
+    // The affected device comes from the reported problem, not the computer
+    // running Case Closed. An explicit Windows/Boot Camp report keeps its PC guide.
+    if(/\bboot\s*camp\b|\b(?:running|using|booted into|in)\s+(?:microsoft\s+)?windows\b/i.test(text))return false;
+    return /\b(?:macos|mac\s+os(?:\s+x)?|mac\s*book|imac|mac\s+(?:mini|studio|pro)|macintosh)\b|(?:^|\b(?:my|our|this|the|a|on))\s*mac\b(?![-\s]*(?:address|compatible|formatted)\b)/i.test(text);
+  }
   const oldCreate=base.createSession.bind(base),oldDetect=base.detect.bind(base),oldAnswer=base.answer.bind(base),oldNext=base.nextQuestion.bind(base),oldExplain=base.explain.bind(base);
   const failure=/\b(?:not|no|won'?t|doesn'?t|isn'?t|can'?t|cannot|unable|fail(?:s|ed|ing|ure)?|missing|disappear(?:s|ed|ing)?|undetected|unrecognized|unrecognised|beeps?|beeping|stopped|dead|blank|black|clicks?|clicking|error)\b/i;
   function match(text) {
@@ -324,7 +409,12 @@
     if(computer.test(symptom)&&power.test(symptom)) return cases[3];
     return null;
   }
-  function detect(text) { const found=match(text); return found?{id:found.id,name:found.name,confidence:"moderate",method:"Hardware symptom match"}:oldDetect(normalize(text)); }
+  function detect(text) {
+    const normalized=normalize(text),found=match(normalized);
+    if(!found)return oldDetect(normalized);
+    const macDrive=found.id==="drive-hardware"&&explicitMacStorage(normalized);
+    return {id:found.id,name:macDrive?"Mac storage / drive not detected":found.name,confidence:"moderate",method:"Hardware symptom match",...(macDrive?{targetOS:"macos"}:{})};
+  }
   function createSession(text,evidence) {
     const session=oldCreate(text,evidence);
     session.profile=detect(session.symptom);
@@ -334,7 +424,10 @@
   }
   function nextQuestion(session) {
     const hardware=cases.find(item=>item.id===session?.profile?.id);
-    if(hardware) return hardware.questions.find(item=>!(item.id in (session.answers||{})))||null;
+    if(hardware){
+      const questions=hardware.id==="drive-hardware"&&session.profile.targetOS==="macos"?macDriveQuestions:hardware.questions;
+      return questions.find(item=>!(item.id in (session.answers||{})))||null;
+    }
     const next=oldNext(session); if(next) return next;
     if(Object.keys(session.answers||{}).length>=3) return null;
     return [
@@ -358,7 +451,7 @@
     if(nextQuestion(session)) return {summary:"Answer the three diagnostic questions before seeing possible causes.",hypothesis:{title:"Collecting evidence",reason:"The case needs three observations before comparing possible causes."},steps:[],verification:[],verified:[],supported:false,pendingQuestions:true};
     const hardware=cases.find(item=>item.id===session?.profile?.id);
     if(hardware) {
-      const guide=hardware.guide(session);
+      const guide=hardware.id==="drive-hardware"&&session.profile.targetOS==="macos"?macDriveGuide(session):hardware.guide(session);
       return {summary:"These are possible causes, not confirmed hardware findings.",hypothesis:{title:guide.title,reason:guide.reason},alternatives:guide.alternatives,steps:guide.steps,verification:guide.verification,theoryTest:guide.theoryTest,prevention:guide.prevention,verified:(session.evidence||[]).filter(item=>item.status==="attention"),supported:true,certainty:"Unconfirmed",source:"Hardware safety-first rules"};
     }
     const report=oldExplain(session);
@@ -368,6 +461,7 @@
   return {...base,starters:[...base.starters,
     {id:"ram-hardware",title:"RAM not detected",text:"My PC beeps after I added new RAM."},
     {id:"drive-hardware",title:"SSD missing",text:"My computer does not detect my new SSD."},
+    {id:"mac-drive-hardware",title:"Mac drive missing",text:"My Mac does not detect my new SSD."},
     {id:"no-signal-hardware",title:"Monitor says no signal",text:"My external monitor says no signal when my PC powers on."},
     {id:"power-hardware",title:"PC will not turn on",text:"My PC has no power."},
     {id:"hdd-hardware",title:"HDD missing",text:"My hard drive is missing after reboot."}

@@ -5,6 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const workflow=require("../src/case-workflow.js");
+const drafts=require("../src/case-drafts.js");
 const tickets=require("../src/technician-report.js");
 const engine=require("../src/hardware-investigation.js")(require("../src/problem-analysis.js")(require("../src/offline-investigator.js")));
 
@@ -29,9 +30,9 @@ function createHarness(){
   const requests={local:[],cloud:[]},writes=[],storage=new Map();
   let renders=0;
   const context={
-    window:{CaseClosedWorkflow:workflow,CaseClosedTicket:tickets,caseClosedDevice:{}},
-    CaseClosedOffline:engine,html:String,route:"smart",storeKey:"ccai-cases-v1",cases:[],
-    localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>{storage.set(key,value);writes.push({key,value});}},
+    window:{CaseClosedWorkflow:workflow,CaseClosedTicket:tickets,CaseClosedDrafts:drafts,caseClosedDevice:{}},
+    CaseClosedOffline:engine,html:String,route:"smart",storeKey:"ccai-cases-v1",cases:[],preference:key=>storage.get(key)||null,
+    localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>{storage.set(key,value);if(key==='ccai-cases-v1')writes.push({key,value});},removeItem:key=>storage.delete(key)},
     document:{getElementById:id=>id==="cloud-consent"?{checked:true}:null},
     confirm:()=>true,renderSmart:()=>{renders++;}
   };

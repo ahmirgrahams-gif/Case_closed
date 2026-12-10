@@ -1,6 +1,6 @@
 # Case Closed AI — five-minute Demo Day rehearsal
 
-**Build:** 0.12.0. **Audience:** IT students, newer help-desk technicians, and school IT staff. **Purpose:** help someone choose a useful next check and leave a case another technician can understand.
+**Build:** 0.13.0. **Audience:** IT students, newer help-desk technicians, and school IT staff. **Purpose:** help someone choose a useful next check and leave a case another technician can understand.
 
 Opening line: “Case Closed guides a beginner through a computer problem and records the evidence, work, and outcome. Our answers change the likely cause and the next check.”
 
@@ -59,11 +59,12 @@ Also practice: “What happens without internet or AI?” The guided case and lo
 
 Record **build/commit, laptop, operating system, tester, date, and observed results**. Leave unchecked items pending.
 
-- [ ] Install and launch the 0.12.0 build for this laptop; confirm the original startup is smooth and text is readable on the presentation display.
+- [ ] Install and launch the 0.13.0 build for this laptop; confirm the original startup is smooth and text is readable on the presentation display.
 - [ ] Time the full monitor walkthrough on the real equipment and record the outcome that happened.
 - [ ] Confirm cable-restored and no-power answers produce different causes and useful leading checks.
 - [ ] Run all six hardware scenarios by typing and shortcuts, using the linked log. Keep synthetic tests distinct from physical repairs.
 - [ ] Save, restart the app, reopen Casebook, and inspect the exported ticket for the complete record.
+- [ ] Quit with an unfinished observation, use Resume draft, and confirm it remains unchanged. Continue a saved open case, add the actual follow-up and save its update without a duplicate.
 - [ ] Rehearse without internet or an AI model. Avoid downloads or setup during the presentation.
 - [ ] Have every teammate explain their contribution and answer a judge's question without AI.
 

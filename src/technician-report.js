@@ -107,7 +107,7 @@
       "VERIFICATION CHECKLIST",
       ...(array(t.verification).length?t.verification.map(value=>(value.checked?"  [x] ":"  [ ] ")+clean(value.task)):["  No verification recorded."]),"",
       "OBSERVED VERIFICATION / RETEST",clean(t.verificationNotes||"Not recorded."),"",
-      ...(!t.resolved||t.openReason?["WHY THE CASE IS STILL OPEN / NEXT ACTION",clean(t.openReason||"Not recorded in this case."),""]:[]),
+      ...(!t.resolved||t.openReason?[t.resolved?"PREVIOUS OPEN REASON (CASE NOW RESOLVED)":"WHY THE CASE IS STILL OPEN / NEXT ACTION",clean(t.openReason||"Not recorded in this case."),""]:[]),
       "DEVICE EVIDENCE (READ-ONLY OS OBSERVATIONS)",
       ...(array(t.evidence).length?t.evidence.map(item=>"  - "+clean(item.title)+" ["+clean(item.status)+"] "+clean(item.summary)+" | "+clean(item.evidence)+" | Source: "+clean(item.source)):["  None attached."]),"",
       "REPEAT SCAN",clean(t.repeatScanSummary||"Not run"),"",

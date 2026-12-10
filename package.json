@@ -1,6 +1,6 @@
 {
   "name": "case-closed-ai",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "description": "Case Closed AI guided troubleshooting and complete case records for Windows and macOS",
   "main": "desktop/main.cjs",
@@ -12,7 +12,8 @@
     "test:ui": "playwright test",
     "test:shield": "node --test test/review-and-download.test.cjs test/offline-and-shield.test.cjs",
     "build:mac": "npm run icons && electron-builder --mac dmg zip --universal --publish never",
-    "test:mac": "node scripts/mac-smoke.cjs"
+    "test:mac": "node scripts/mac-smoke.cjs",
+    "test:windows": "node windows-qa/smoke.cjs"
   },
   "devDependencies": {
     "electron": "^33.4.0",

@@ -68,6 +68,16 @@ test("open-case export keeps explicit reason and does not infer attempted action
   assert.doesNotMatch(text,/\[TRIED\]/);
 });
 
+test("a continued case resolved later retains its previous open reason as history",()=>{
+  const ticket=sampleTicket();
+  ticket.openReason="Waiting for the replacement cable before retesting.";
+  const output=api.format(ticket);
+  assert.match(output,/PREVIOUS OPEN REASON \(CASE NOW RESOLVED\)/);
+  assert.match(output,/Waiting for the replacement cable before retesting/);
+  assert.doesNotMatch(output,/WHY THE CASE IS STILL OPEN/);
+  assert.ok(output.includes(ticket.verificationNotes));
+});
+
 test("legacy cases with missing stages/results and fewer than six actions remain exportable without fabricated observations",()=>{
   const old=api.fromSavedCase({id:123,report:"My laptop won't start",status:"Still open",findings:["response — none"],verification:["Try a boot"]});
   assert.match(api.format(old),/Try a boot/);

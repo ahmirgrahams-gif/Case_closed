@@ -41,8 +41,17 @@ function defenderCheck(d){
 }
 function firewallCheck(profiles){
   if(!Array.isArray(profiles)||!profiles.length)return check("firewall","Windows Firewall","unknown","Firewall status unavailable.",null,"Review Firewall & network protection in Windows Security.","Get-NetFirewallProfile");
-  const disabled=profiles.filter(p=>!p.enabled);
-  return check("firewall","Windows Firewall",disabled.length?"attention":"ok",disabled.length?"One or more firewall profiles are disabled.":"Windows Firewall profiles report enabled.",profiles.map(p=>p.name+": "+(p.enabled?"on":"off")).join(" · "),"Review device or organization security policies before changing firewall settings.","Get-NetFirewallProfile");
+  const disabled=profiles.some(p=>p.enabled===false),unknown=profiles.some(p=>p.enabled!==true&&p.enabled!==false);
+  const status=disabled?"attention":unknown?"unknown":"ok";
+  const summary=disabled?"One or more firewall profiles report disabled.":unknown?"One or more firewall profile settings could not be determined.":"Windows Firewall profiles report enabled.";
+  return check("firewall","Windows Firewall",status,summary,profiles.map(p=>p.name+": "+(p.enabled===true?"on":p.enabled===false?"off":"unknown")).join(" · "),"Review device or organization security policies before changing firewall settings.","Get-NetFirewallProfile");
+}
+function firewallEnabled(value){
+  // Get-NetFirewallProfile.Enabled is GpoBoolean, not necessarily a JSON boolean.
+  // Keep NotConfigured/unrecognized values unknown instead of reporting disabled.
+  if(value===true||value===1||typeof value==="string"&&/^(?:true|1)$/i.test(value.trim()))return true;
+  if(value===false||value===0||typeof value==="string"&&/^(?:false|0)$/i.test(value.trim()))return false;
+  return null;
 }
 function networkCheck(n){
   if(!n)return check("network","Internet connectivity","unknown","Internet test skipped.",null,"Enable external connectivity checks if you want to test DNS and HTTPS.","Not tested");
@@ -74,16 +83,19 @@ const WINDOWS_SCRIPT=[
   "  $av = @{ Available=$true; AntivirusEnabled=[bool]$m.AntivirusEnabled; RealtimeEnabled=[bool]$m.RealTimeProtectionEnabled; SignatureUpdated=$stamp }",
   "} catch { $av = @{Available=$false} }",
   "$f = @()",
-  "try { $f = @(Get-NetFirewallProfile -ErrorAction Stop | Select-Object Name,Enabled) } catch {}",
+  "try { $f = @(Get-NetFirewallProfile -ErrorAction Stop | ForEach-Object { @{Name=$_.Name; Enabled=[string]$_.Enabled} }) } catch {}",
   "@{Disks=$d; Defender=$av; Firewall=$f} | ConvertTo-Json -Depth 5 -Compress"
 ].join("; ");
 async function windowsInfo(){
   // PowerShell statements and blocks need newlines: use a newline delimiter.
-  const obj=JSON.parse(await powershell(WINDOWS_SCRIPT.replace(/; /g,"\n")));
+  return parseWindowsInfo(await powershell(WINDOWS_SCRIPT.replace(/; /g,"\n")));
+}
+function parseWindowsInfo(json){
+  const obj=JSON.parse(json);
   return {
     disks:[obj.Disks].flat().filter(Boolean).map(d=>({label:d.DeviceID,size:d.Size,free:d.FreeSpace})),
     defender:obj.Defender?{available:obj.Defender.Available===true,antivirusEnabled:obj.Defender.AntivirusEnabled===true,realtimeEnabled:obj.Defender.RealtimeEnabled===true,signatureUpdated:obj.Defender.SignatureUpdated||null}:null,
-    firewall:[obj.Firewall].flat().filter(Boolean).map(f=>({name:f.Name,enabled:f.Enabled===true}))
+    firewall:[obj.Firewall].flat().filter(Boolean).map(f=>({name:f.Name,enabled:firewallEnabled(f.Enabled)}))
   };
 }
 async function portableDisks(){
@@ -137,4 +149,4 @@ async function requestDefenderQuickScan({platform=process.platform,runPowerShell
   if(result.Requested!==true)throw new Error("Defender did not confirm scan request.");
   return {requested:true,at:result.At,message:"Windows Defender accepted the Quick Scan request. Check Windows Security for progress, completion and detections. This app does not certify that the device is clean."};
 }
-module.exports={getCapabilities,runHealthScan,requestDefenderQuickScan,memoryCheck,cpuCheck,diskChecks,defenderCheck,firewallCheck,networkCheck};
+module.exports={getCapabilities,runHealthScan,requestDefenderQuickScan,memoryCheck,cpuCheck,diskChecks,defenderCheck,firewallCheck,networkCheck,parseWindowsInfo};

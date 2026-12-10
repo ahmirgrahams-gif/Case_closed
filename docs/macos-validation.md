@@ -1,6 +1,6 @@
 # macOS review-build validation
 
-Version: **0.12.0**. The original startup screen, app mark and animation timing are preserved. Presentation mode uses the same real case records and verification requirements. Current build results will be recorded after the new workflows finish.
+Version: **0.13.0**. The original startup screen, app mark and animation timing are preserved. Presentation mode uses the same real case records and verification requirements. Current build results will be recorded after the new workflows finish.
 
 ## Platform contract
 

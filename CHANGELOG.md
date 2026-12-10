@@ -1,5 +1,15 @@
 # Case Closed AI — Update Log
 
+## v0.13.0 — December 10, 2026 (recover and continue real case work)
+
+- Recover one unfinished local investigation after a quit, restart or reload, preserving the actual answers, observations and verification work.
+- Continue a saved open case and explicitly update the same case record. Resolved records remain read-only, and the verification requirements still apply.
+- Report failed local storage writes instead of claiming the case or draft was saved.
+- Normalize Windows Firewall's enum/string settings before displaying them, and keep unavailable policy values unknown instead of calling them disabled.
+- Give explicit Mac storage problems Mac-specific questions and checks while preserving the existing PC/Windows guides and data-protection precautions.
+- Exercise the actual installed Windows app in CI, in addition to packaged Mac launch/persistence checks and the existing browser and rule suites.
+- Retain the focused five-minute presentation, installer artwork and exact original startup animation.
+
 ## v0.12.0 — December 10, 2026 (focused presentation workflow)
 
 - Added a five-minute presentation path around the real monitor investigation, with simpler core navigation and optional advanced tools.
