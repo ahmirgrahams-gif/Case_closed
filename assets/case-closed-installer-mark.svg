@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Case Closed AI folder and magnifying glass</title>
+<defs>
+  <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#30343c"/><stop offset="1" stop-color="#15191f"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f3eee6"/><stop offset="1" stop-color="#d8cbb9"/></linearGradient>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="110" fill="url(#tile)"/>
+<rect x="17" y="17" width="478" height="478" rx="109" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+<path d="M102 160a26 26 0 0 1 26-26h96l33 34h126a27 27 0 0 1 27 27v163a28 28 0 0 1-28 28H130a28 28 0 0 1-28-28z" fill="#a88d6c"/>
+<path d="M102 211a27 27 0 0 1 27-27h253a28 28 0 0 1 28 28v146a28 28 0 0 1-28 28H130a28 28 0 0 1-28-28z" fill="url(#paper)"/>
+<path d="M144 229h66M144 252h45" stroke="#b5a58e" stroke-width="10" stroke-linecap="round"/>
+<circle cx="297" cy="290" r="69" fill="#f7f3ed" stroke="#91434c" stroke-width="22"/>
+<path d="m349 344 49 49" stroke="#161b22" stroke-width="36" stroke-linecap="round"/>
+<path d="m349 344 49 49" stroke="#ad5962" stroke-width="24" stroke-linecap="round"/>
+<path d="M270 271c8-9 18-13 30-13" fill="none" stroke="#cfc2b1" stroke-width="9" stroke-linecap="round"/>
+</svg>

@@ -33,7 +33,7 @@ async function saveShieldPairings(pairs){
 const shieldBridge=createBridge({loadPairings:loadShieldPairings,savePairings:saveShieldPairings});
 
 const APP_TITLE="Case Closed AI";
-const SPLASH_MINIMUM_MS=650;
+const SPLASH_MINIMUM_MS=3600;
 const BACKGROUND_FLAG="--background";
 // Packaged smoke tests use an explicit isolated profile, never a real user's cases.
 const smokeMode=process.env.CASE_CLOSED_SMOKE_TEST==="1";

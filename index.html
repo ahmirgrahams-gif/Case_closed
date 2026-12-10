@@ -33,7 +33,7 @@ body.native-win .shell{min-height:calc(100vh - 44px)}
 <svg class="titlebar-logo" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg>
 <span class="titlebar-name">CASE CLOSED AI</span><span class="titlebar-status">INVESTIGATION DESK</span>
 </header>
-<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Review build v0.11.0 · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
+<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Review build v0.11.1 · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
 <script src="src/offline-investigator.js"></script>
 <script src="src/problem-analysis.js"></script>
 <script src="src/hardware-investigation.js"></script>
@@ -416,7 +416,7 @@ function smartSave(outcome){
   theoryTest:ticket.theoryTest,prevention:ticket.prevention,resolved:ticket.resolved,
   theoryTestResult:ticket.theoryTestResult,planNotes:ticket.planNotes,verificationNotes:ticket.verificationNotes,openReason:ticket.openReason,
   stages:ticket.stages,possibilities:ticket.possibilities,evidence:ticket.evidence,analysisSource:ticket.analysisSource,
-  repeatScanSummary:ticket.repeatScanSummary,notes:ticket.notes,source:'Case Closed AI 0.11.0'};
+  repeatScanSummary:ticket.repeatScanSummary,notes:ticket.notes,source:'Case Closed AI 0.11.1'};
  try{
   localStorage.setItem(storeKey,JSON.stringify([item,...cases]));
   cases.unshift(item);savedCaseId=item.id;offlineSaved=true;offlineError='';
@@ -515,7 +515,7 @@ function renderSmart(){
   if(liveError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(liveError)+'</p>';
   if(localError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(localError)+'</p>';
   if(scopeError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(scopeError)+'</p>';
-  screen+='<div class="footer"><span class="build-version">CASE CLOSED AI v0.11.0</span> · OFFLINE GUIDES · OPTIONAL AI · USER-REPORTED VERIFICATION</div>';
+  screen+='<div class="footer"><span class="build-version">CASE CLOSED AI v0.11.1</span> · OFFLINE GUIDES · OPTIONAL AI · USER-REPORTED VERIFICATION</div>';
   app.innerHTML=screen;
   const input=document.getElementById("smart-report");
   if(input)input.value=smartReport;
@@ -761,9 +761,13 @@ function renderCompanion(){
 
 function renderUpdates(){
   const entries=[
+    {version:"0.11.1",date:"December 10, 2026",items:[
+      "Restored the original smooth startup animation, its artwork and its timing.",
+      "Kept the updated artwork in the setup wizard shown before the app opens, including the Install, Next and Finish screens."
+    ]},
     {version:"0.11.0",date:"December 10, 2026",items:[
       "Added a macOS review build with platform-aware device checks, file controls and setup guidance.",
-      "Refined the installer artwork, app icon and startup presentation for a clearer, consistent identity.",
+      "Updated the installer artwork and app icon.",
       "Windows-only Defender and publisher-signature actions are hidden on macOS; the Mac app states the limits of its observations.",
       "Kept the guided investigations, complete case records and optional AI context available across desktop platforms."
     ]},

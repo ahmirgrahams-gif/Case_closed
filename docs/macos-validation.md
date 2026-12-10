@@ -1,6 +1,6 @@
 # macOS review-build validation
 
-Version: **0.11.0**. Build/test results will be recorded here after the workflow completes.
+Version: **0.11.1**. The original startup screen, app mark and animation timing are restored. Current build results will be recorded after the new workflows finish.
 
 ## Platform contract
 
@@ -12,7 +12,7 @@ Version: **0.11.0**. Build/test results will be recorded here after the workflow
 
 ## Automated acceptance
 
-The `macos-review.yml` workflow builds on an Apple Silicon macOS 15 runner, checks both architecture slices and the ad-hoc signature, and runs `scripts/mac-smoke.cjs` against the **packaged app**. A second Intel macOS 15 runner downloads that same app ZIP, verifies its signature and runs the same smoke test. The source-tree Electron executable and browser mocks are not substituted for this check.
+The `macos-review.yml` workflow builds on an Apple Silicon macOS runner, checks both architecture slices and the ad-hoc signature, and runs `scripts/mac-smoke.cjs` against the **packaged app**. A second Intel macOS 15 runner downloads that same app ZIP, verifies its signature and runs the same smoke test. The source-tree Electron executable and browser mocks are not substituted for this check.
 
 The smoke run checks the native platform/capability bridge, local CPU/memory/storage observations, the absence of Windows Defender controls on Mac, and a complete monitor case through answer selection, actual-action notes, verification, save and reload. Test case observations are scripted inputs, not a claim that physical hardware was repaired. Each run uses a temporary profile and leaves login/background monitoring disabled.
 
@@ -29,4 +29,4 @@ The smoke run checks the native platform/capability bridge, local CPU/memory/sto
 
 The CI tests do not verify first-run Gatekeeper approval after an internet download, every macOS version since 11, a managed school Mac's policies, real browser-extension installation/pairing, live Ollama/model output, notification delivery, or physical hardware repair. The Mac mini/demo laptop still needs a manual install, the monitor demonstration and quit/reopen rehearsal before Demo Day.
 
-The startup screen and installer graphics have been simplified, but artwork is not a security endorsement. Review-build signing limitations remain visible in the download instructions.
+The installation graphics have been refined. The original startup screen, app mark and animation timing are preserved. Artwork is not a security endorsement. Review-build signing limitations remain visible in the download instructions.

@@ -1,11 +1,11 @@
-CASE CLOSED AI 0.11.0 — MAC REVIEW BUILD
+CASE CLOSED AI 0.11.1 — MAC REVIEW BUILD
 
 Requires macOS 11 (Big Sur) or later.
 The universal app includes Apple Silicon (M-series) and Intel executables.
 
 INSTALL
 1. Extract the downloaded ZIP.
-2. Double-click CaseClosedAI-0.11.0-mac-universal.dmg.
+2. Double-click CaseClosedAI-0.11.1-mac-universal.dmg.
 3. Drag Case Closed AI to Applications in the window that opens.
 4. Wait for the copy to finish, then open the app from Applications.
 5. Eject the disk image after installation.

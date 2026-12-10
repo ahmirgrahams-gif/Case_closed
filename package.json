@@ -1,6 +1,6 @@
 {
   "name": "case-closed-ai",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "description": "Case Closed AI guided troubleshooting and complete case records for Windows and macOS",
   "main": "desktop/main.cjs",
@@ -45,8 +45,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Case Closed AI",
-      "installerIcon": "assets/case-closed.ico",
-      "uninstallerIcon": "assets/case-closed.ico",
+      "installerIcon": "assets/installer.ico",
+      "uninstallerIcon": "assets/installer.ico",
       "installerHeader": "assets/installer-header.bmp",
       "installerSidebar": "assets/installer-sidebar.bmp",
       "uninstallerSidebar": "assets/installer-sidebar.bmp"

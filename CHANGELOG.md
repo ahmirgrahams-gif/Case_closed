@@ -1,5 +1,12 @@
 # Case Closed AI — Update Log
 
+## v0.11.1 — December 10, 2026 (installer-only graphics correction)
+
+- Restored the original startup screen, animation, app mark and 3.6-second minimum timing exactly as requested. The appearance changes belong to the Install/Next/Finish setup experience before the app opens.
+- Retained the refined Windows installer header/sidebar and installer-only icon, plus the Mac drag-to-Applications disk-image background. The in-app mark and startup artwork remain the original design.
+- Rebuilt the Windows installer and universal Mac app with the same Mac compatibility, troubleshooting records and verification behavior from v0.11.0.
+
+
 ## v0.11.0 — December 10, 2026 (Mac review build and installer polish)
 
 - Added a universal macOS app for Apple Silicon and Intel, a drag-to-Applications DMG, macOS 11 minimum metadata, and an explicit ad-hoc review-signing hook. This is not Developer ID signed or Apple notarized.
