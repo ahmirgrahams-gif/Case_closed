@@ -4,11 +4,14 @@ This log distinguishes automated application checks from physical troubleshootin
 
 ## Candidate and execution record
 
-- Candidate: Case Closed AI 0.10.0, December 10, 2026 troubleshooting update.
+- Version: **0.10.0**, December 10, 2026. Tested commit: [`478cb83d17448289743a18b57676b8559547e5bd`](https://github.com/ahmirgrahams-gif/Case_closed/commit/478cb83d17448289743a18b57676b8559547e5bd).
 - Application regression command: `npm run test:ui`.
 - Targeted hardware command: `npx playwright test --grep 'IT-0|monitor without power|USB storage|case cannot be saved|resolved monitor|original three readable|optional AI cannot'`.
 - Local unit and renderer-state execution: **128/128 tests passed** using `npm test`.
-- Browser execution: **pending GitHub Actions run**. Local execution could not launch a browser because the installed Chromium wrapper has no browser payload, and the browser download endpoint was unavailable. No local UI pass is claimed.
+- Hosted Ubuntu validation: **passed**, with **128/128 unit/state tests** and **38/38 Chromium UI tests** (18.2 seconds for the UI suite). Evidence: [successful Validate Case Closed AI run 48633089667](https://github.com/ahmirgrahams-gif/Case_closed/actions/runs/48633089667).
+- Hosted Windows validation and packaging: **passed**, with **128/128 unit/state tests**, **38/38 Chromium UI tests** (24.4 seconds), successful NSIS packaging of `CaseClosedAI-0.10.0-Setup.exe`, and bundled Shield/website verification. Evidence: [successful Windows run 48633089521](https://github.com/ahmirgrahams-gif/Case_closed/actions/runs/48633089521).
+- Installer artifact: `CaseClosedAI-Windows-review-unsigned`, artifact ID `16449502332`; CI archive SHA-256 `5418f6136e0f6d3a72c0585d916315a2d35a4c3099907f558f6825162f06a5a1`.
+- Local browser limitation: the installed Chromium wrapper has no browser payload, and the browser download endpoint was unavailable. The attempted local UI run did not execute application assertions. The browser passes above are from GitHub Actions; no local UI pass is claimed.
 - Physical Windows installation and demo-laptop rehearsal: **not performed by the automated test runner**.
 - Native device scans, Defender, extension pairing, Ollama and hosted AI responses are simulated in `test-ui/desktop-smoke.spec.cjs`. AI request-content assertions check which answers are sent; they do not rate a model's response quality.
 
@@ -16,12 +19,12 @@ This log distinguishes automated application checks from physical troubleshootin
 
 | ID | Typed symptom | Shortcut | Three supplied observations | Required diagnostic behavior | Automated result |
 |---|---|---|---|---|---|
-| IT-01 | My PC has no power | PC will not turn on | No lights or fans; desktop; external source not yet compared | Prioritize the known-working outlet, external PSU switch and cord. | Pending |
-| IT-02 | My laptop stopped turning on | PC will not turn on | No lights or fans; laptop; known-working outlet and compatible charger already tried | Acknowledge the completed source comparison; focus on the laptop charging path, indicators and qualified service. | Pending |
-| IT-03 | My PC beeps after I added new RAM | RAM not detected | POST beeps; RAM recently changed; original or known-compatible module works | Prioritize new-module compatibility/seating and retain model-specific POST evidence. | Pending |
-| IT-04 | My hard drive is missing after reboot | HDD missing | Missing from firmware; important unbacked-up data; internal SATA | Protect data and prioritize the SATA connection, power and firmware-detection path. | Pending |
-| IT-05 | My computer does not detect my new SSD | SSD missing | Present in firmware but absent in Windows; no important files; NVMe/M.2 | Start with Windows disk/controller visibility, retaining the NVMe interface context. | Pending |
-| IT-06 | Monitor says no signal | Monitor says no signal | Monitor menu works; PC powers on; changing only the cable restores the image | Focus on the original cable or cable connection, preserving the same monitor/input comparison. | Pending |
+| IT-01 | My PC has no power | PC will not turn on | No lights or fans; desktop; external source not yet compared | Prioritize the known-working outlet, external PSU switch and cord. | **Passed — typed + shortcut** |
+| IT-02 | My laptop stopped turning on | PC will not turn on | No lights or fans; laptop; known-working outlet and compatible charger already tried | Acknowledge the completed source comparison; focus on the laptop charging path, indicators and qualified service. | **Passed — typed + shortcut** |
+| IT-03 | My PC beeps after I added new RAM | RAM not detected | POST beeps; RAM recently changed; original or known-compatible module works | Prioritize new-module compatibility/seating and retain model-specific POST evidence. | **Passed — typed + shortcut** |
+| IT-04 | My hard drive is missing after reboot | HDD missing | Missing from firmware; important unbacked-up data; internal SATA | Protect data and prioritize the SATA connection, power and firmware-detection path. | **Passed — typed + shortcut** |
+| IT-05 | My computer does not detect my new SSD | SSD missing | Present in firmware but absent in Windows; no important files; NVMe/M.2 | Start with Windows disk/controller visibility, retaining the NVMe interface context. | **Passed — typed + shortcut** |
+| IT-06 | Monitor says no signal | Monitor says no signal | Monitor menu works; PC powers on; changing only the cable restores the image | Focus on the original cable or cable connection, preserving the same monitor/input comparison. | **Passed — typed + shortcut** |
 
 Each row has two named UI tests, for 12 entry-path checks. Each checks three-question intake, the expected cause, the leading action, branch-specific content, six ordered methodology sections and six suggested checks. These cases deliberately select different answer combinations instead of choosing the first answer for every question.
 
