@@ -2,6 +2,8 @@
 
 This log distinguishes automated application checks from physical troubleshooting. The scenarios below use synthetic answers. Passing them demonstrates that the app accepts the input, follows the intended branch, and records information correctly; it does not prove a computer was repaired.
 
+**Current regression status — 0.13.0:** all six scenarios below still pass through typing and shortcuts in the **54/54 Chromium UI tests on Windows and Linux**, alongside **165/165 unit/state tests**. The newer build also tests the actual installed Windows app, packaged Intel Mac app, unfinished-draft recovery and continued open cases. See [reliability-validation.md](reliability-validation.md) and [macos-validation.md](macos-validation.md) for source commit, run links, native results and current limits. The 0.10.0 execution record below is retained as the original hardware acceptance log; it is not the current download version.
+
 ## Candidate and execution record
 
 - Version: **0.10.0**, December 10, 2026. Tested commit: [`478cb83d17448289743a18b57676b8559547e5bd`](https://github.com/ahmirgrahams-gif/Case_closed/commit/478cb83d17448289743a18b57676b8559547e5bd).
