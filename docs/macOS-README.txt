@@ -1,11 +1,11 @@
-CASE CLOSED AI 0.11.1 — MAC REVIEW BUILD
+CASE CLOSED AI 0.12.0 — MAC REVIEW BUILD
 
 Requires macOS 11 (Big Sur) or later.
 The universal app includes Apple Silicon (M-series) and Intel executables.
 
 INSTALL
 1. Extract the downloaded ZIP.
-2. Double-click CaseClosedAI-0.11.1-mac-universal.dmg.
+2. Double-click CaseClosedAI-0.12.0-mac-universal.dmg.
 3. Drag Case Closed AI to Applications in the window that opens.
 4. Wait for the copy to finish, then open the app from Applications.
 5. Eject the disk image after installation.
@@ -20,7 +20,8 @@ Do not disable Gatekeeper or remove security protections system-wide.
 Managed school/work Macs may require administrator approval.
 
 TRY THE DEMO
-Choose Open a case and type "Monitor says no signal". Answer the three
+Choose Start demo for the focused "Monitor says no signal" presentation.
+Use DEMO-DAY-GUIDE.md for the five-minute speaking outline. Answer the three
 questions, record the action you actually tried and its result, complete the
 theory-test and plan notes, then record verification before saving as resolved.
 If you cannot safely verify the result, save it open with a reason and next step.

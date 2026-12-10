@@ -1,59 +1,70 @@
-# Case Closed AI — Demo Day acceptance checklist
+# Case Closed AI — five-minute Demo Day rehearsal
 
-**Audience:** IT students, newer help-desk technicians, and school IT staff who want consistent investigations and useful handoffs. **Positioning:** a guided troubleshooting and case-documentation prototype. Suggested causes and user-entered verification remain observations to review, not an independent hardware diagnosis.
+**Build:** 0.12.0. **Audience:** IT students, newer help-desk technicians, and school IT staff. **Purpose:** help someone choose a useful next check and leave a case another technician can understand.
 
-## Live demo: monitor says no signal
+Opening line: “Case Closed guides a beginner through a computer problem and records the evidence, work, and outcome. Our answers change the likely cause and the next check.”
 
-Use the actual Windows demo laptop and the new installer. Record its version and commit in the sign-off log. Demonstrate only observations you actually made; if using a prepared training scenario, identify it as a simulation.
+## Before the clock starts
 
-1. Open **Open a case** and type **Monitor says no signal**.
-2. Answer that the monitor's menu works and the computer powers on. For the third answer, select **A different cable restored the picture** only if changing the cable, while keeping the same PC, monitor and selected input, actually restored it.
-3. Show how the likely cause and first check focus on the original cable or cable connection. Explain the competing causes and why the reported substitution narrows them.
-4. Walk through the six methodology sections in order: identify; form a cause theory; test it; plan and implement; verify and prevent; document. The six suggested checks are practical actions within this process.
-5. Under the theory-test section, record what was compared and what happened. Under the plan section, record the intended fix. Mark only the checks actually performed, and write the observed result for each marked check.
-6. Retest the original monitor after the fix. Complete verification checkboxes only after doing their tasks, and describe the observed retest. A resolved case requires those details. If the fault remains or testing cannot continue, enter a specific reason to keep the case open.
-7. Save the case, reopen **Casebook**, and show the original complaint, readable diagnostic answers, likely cause, actual attempts and their results, verification or open reason, and the six stage records. Restart the app and confirm the record persists.
-8. Export the saved ticket, open it, and confirm the same details are present. Review the content before displaying or sharing it.
-9. Start another monitor case and report **no power** for both devices. Confirm that the cause and next checks change to the power path. Explain why cable/graphics troubleshooting waits until the devices have power.
+Use the installed app on the actual demo laptop. Open **Home**, then **Start five-minute demo**. This uses the real monitor investigation; it does not supply answers, a successful repair, or verification.
 
-## Six hardware scenarios
+Have an external monitor and its normal cable available. A safe example is a spare monitor showing “no signal” because its selected input does not match the connected port. Describe a deliberately prepared setup as a **controlled demonstration**. Keep the laptop's own presentation screen usable.
 
-Run every scenario from both a typed symptom and its shortcut. The answer combinations, expected branches and automation log are in [hardware-validation.md](hardware-validation.md). They cover desktop power, laptop charging, RAM/POST, SATA HDD detection, NVMe SSD visibility, and display-cable substitution. An additional USB test covers external-drive guidance.
+If no fault can be reproduced safely, demonstrate the guide and save an **open case** with that limitation. Never report a repaired cable, successful retest, or physical check that did not happen. Placeholder examples are prompts, not case evidence.
 
-The automated browser tests simulate native integrations. Record physical laptop results separately; do not describe a simulated successful test as a real hardware repair.
+## Five-minute run
 
-## Three IT facts the team should explain
+| Time | Show or do | Say or explain |
+|---|---|---|
+| **0:00–0:25** | Show Home and start the demo. | Use the opening line. Explain who would use it and why a useful handoff matters. |
+| **0:25–1:10** | Start with **Monitor says no signal**. Answer all three questions from observations. | Choose **Not tested yet** if no comparison has happened. Explain why the monitor's power, the computer's power, and a display comparison are different clues. |
+| **1:10–1:50** | Show the likely cause, reason, and leading check. Point to the six stages. | **IT fact 1:** a powered monitor can still receive no video signal. A controlled cable swap that restores the image points toward the original cable/connection; absent power leads to power checks first. |
+| **1:50–2:35** | Perform one safe, relevant check. For the prepared input example, keep the computer and cable unchanged and select the input matching the connected port. Record exactly what appeared. | **IT fact 2:** changing one variable makes the result more useful. State what stayed the same, what changed, and whether the picture returned. Record a failed check just as honestly. |
+| **2:35–3:30** | Enter the theory-test result and the plan or fix. Mark only the suggested check actually performed and enter its result. | Distinguish what the app suggested from what the person actually tried. The six suggested checks are actions to choose from, not six required repairs. |
+| **3:30–4:20** | Retest the original symptom. Complete only verification tasks actually performed and describe the observed retest. | **IT fact 3:** verification tests the original task again, including the listed restart/stability checks. If those cannot be completed, save the case open with the next action. |
+| **4:20–4:45** | Choose **Save resolved case** or **Save open case**, then **View saved case** to open Casebook. | Show the problem, readable answers, likely cause, attempted action/result, and verification or open reason. Expand the six-stage record. |
+| **4:45–5:00** | Finish on the saved case. | “Another technician can see what happened and what still needs checking.” Explain one limitation: the hardware outcome is reported by the user; the app does not independently certify a repair. |
 
-1. **Startup and operating-system failures are different.** A fault before the operating system starts calls for power and model-specific POST observations before Windows driver changes. The app's RAM and power guides should demonstrate this distinction.
-2. **Firmware detection helps narrow a missing drive.** A drive visible to firmware but missing from Windows calls for disk/controller visibility checks. Unbacked-up data changes the risk of further operations; the guide must not imply that initialization or formatting is a safe first step.
-3. **A substitution needs controlled variables.** A new cable on the same PC, monitor and input provides different evidence from replacing the whole monitor. “No signal” alone does not establish a graphics-card failure.
+Keep optional AI, device scans, Shield, file tools, and installation out of this timed walkthrough. Rehearse a restart/retest beforehand so the timing is realistic. If the equipment needs longer, show the honest open outcome within five minutes.
 
-These explanations correspond to the implemented checks in [hardware-investigation.js](../src/hardware-investigation.js). The process reference is the CompTIA-authored A+ objectives document linked in [hardware-validation.md](hardware-validation.md). Compare the wording with the class handout before sign-off.
+## Six troubleshooting stages, in order
 
-## Team ownership and judge practice
+The stage names match the app's [workflow definitions](https://github.com/ahmirgrahams-gif/Case_closed/blob/main/src/case-workflow.js):
 
-Every contributor should state their component, show one behavior it changes, name a test or observation they used, and explain one remaining limitation. Fill this table with the team's real contributions; do not invent ownership based on who presents a screen.
+1. **Identify the problem** — symptom and three readable answers.
+2. **Establish a theory of probable cause** — likely cause, reasoning, and alternatives.
+3. **Test the theory to determine the cause** — a targeted comparison and its result.
+4. **Establish a plan of action and implement the solution** — the plan, actual actions, and results.
+5. **Verify full system functionality and implement preventive measures, if applicable** — symptom retest, verification tasks, and relevant prevention.
+6. **Document findings, actions, and outcomes** — a saved resolved or open case.
 
-| Teammate | Contribution | Evidence they can show | Judge question to practice |
-|---|---|---|---|
-| — | — | — | Why does changing an answer change the next check? |
-| — | — | — | What is measured by the device, and what is reported by a person? |
-| — | — | — | What must be recorded before a case can be resolved? |
-| — | — | — | How can another technician understand an open case? |
+A resolved case requires a recorded theory-test result, plan/fix, at least one attempted action with its result, every verification task, and a written retest observation. An open case needs a specific reason or next action; any action marked attempted still needs its result. The app validates these records but cannot establish that a person performed them.
 
-Practice without AI assistance. Other useful questions: What happens without internet or Ollama? What keeps unbacked-up drive data safe? What information is sent to optional hosted AI? Which parts of testing simulate Windows? What evidence would show that the app saves a technician time?
+The [display guide](https://github.com/ahmirgrahams-gif/Case_closed/blob/main/src/hardware-investigation.js) implements the three IT facts above. The methodology reference and six hardware scenarios are in [hardware-validation.md](https://github.com/ahmirgrahams-gif/Case_closed/blob/main/docs/hardware-validation.md). Compare the stage wording with the class handout before presenting.
 
-## Demo-laptop sign-off
+## Each teammate: contribution and judge practice
 
-- [ ] Record the installer version, commit, device, Windows version, tester and date.
-- [ ] Install and launch the actual Windows build.
-- [ ] Exercise the six hardware scenarios by typing and through shortcuts.
-- [ ] Verify the monitor cable and no-power branches show different useful next actions.
-- [ ] Record actual test results; save a verified case or an honest open reason.
-- [ ] Restart the installed app, reopen the saved record, export it and inspect the complete ticket.
-- [ ] Check real scan behavior separately from the guided symptoms and synthetic test results.
-- [ ] Rehearse the offline guided flow; test optional AI/Shield only if they will be shown.
-- [ ] Confirm the original symptom was retested before claiming a repair.
-- [ ] Have each teammate answer a judge's question without AI or prompting.
+Fill this in with real work. Each person should explain their component, show one behavior it changes, name the evidence they checked, and acknowledge one limitation. Practice without AI or another teammate supplying the answer.
 
-**Sign-off remains pending until the team completes and records the physical rehearsal.**
+| Teammate | Actual contribution and evidence | Judge question to practice |
+|---|---|---|
+| — | — | Why does a successful cable comparison change the first check? |
+| — | — | Which observations come from a person, and which come from a device scan? |
+| — | — | Why can this case be saved open but not resolved yet? |
+| — | — | What can the next technician learn from the saved record? |
+
+Also practice: “What happens without internet or AI?” The guided case and local Casebook work without a model. To demonstrate answer-dependent behavior on request, open a second monitor case with **No power or menu**, **No power**, and **Not tested yet**. Compare its power-first advice with the display path. Identify these as scenario answers if they are not current observations.
+
+## Actual demo-laptop sign-off
+
+Record **build/commit, laptop, operating system, tester, date, and observed results**. Leave unchecked items pending.
+
+- [ ] Install and launch the 0.12.0 build for this laptop; confirm the original startup is smooth and text is readable on the presentation display.
+- [ ] Time the full monitor walkthrough on the real equipment and record the outcome that happened.
+- [ ] Confirm cable-restored and no-power answers produce different causes and useful leading checks.
+- [ ] Run all six hardware scenarios by typing and shortcuts, using the linked log. Keep synthetic tests distinct from physical repairs.
+- [ ] Save, restart the app, reopen Casebook, and inspect the exported ticket for the complete record.
+- [ ] Rehearse without internet or an AI model. Avoid downloads or setup during the presentation.
+- [ ] Have every teammate explain their contribution and answer a judge's question without AI.
+
+**Physical rehearsal remains pending until the team records its results.** Automated passes do not complete this sign-off.

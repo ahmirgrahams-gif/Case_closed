@@ -24,9 +24,9 @@ jobs:
       - name: Package website
         run: |
           cd site
-          zip -qr ../CaseClosedAI-Website-v0.11.1.zip .
+          zip -qr ../CaseClosedAI-Website-v0.12.0.zip .
       - uses: actions/upload-artifact@v4
         with:
-          name: CaseClosedAI-Website-v0.11.1
-          path: CaseClosedAI-Website-v0.11.1.zip
+          name: CaseClosedAI-Website-v0.12.0
+          path: CaseClosedAI-Website-v0.12.0.zip
           if-no-files-found: error

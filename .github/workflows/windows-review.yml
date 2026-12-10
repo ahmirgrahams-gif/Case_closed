@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +35,20 @@ jobs:
           else { Write-Host 'No publisher AI service URL configured: building with honest offline fallback.' }
       - run: npm test
       - run: npx playwright install chromium
+        timeout-minutes: 8
       - run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CaseClosedAI-Presentation-previews
+          path: dist/presentation-preview/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: CaseClosedAI-Windows-UI-failure-context
+          path: test-results/
+          if-no-files-found: ignore
       - name: Package browser companion preview
         shell: pwsh
         run: Compress-Archive -Path browser-extension/* -DestinationPath CaseClosedShield-extension-v0.9.0.zip -Force
@@ -55,8 +69,15 @@ jobs:
           $manifest = Get-Content $shield -Raw | ConvertFrom-Json
           if ($manifest.version -ne '0.9.0') { throw "Unexpected Shield version: $($manifest.version)" }
           Write-Host "The packaged Windows app contains Shield v0.9 and local website preview."
+      - name: Include installation and presentation guide
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist/windows-download -Force | Out-Null
+          Copy-Item dist/*.exe dist/windows-download/
+          Copy-Item docs/windows-README.txt dist/windows-download/START-HERE.txt
+          Copy-Item docs/demo-day-checklist.md dist/windows-download/DEMO-DAY-GUIDE.md
       - uses: actions/upload-artifact@v4
         with:
           name: CaseClosedAI-Windows-review-unsigned
-          path: dist/*.exe
+          path: dist/windows-download/
           if-no-files-found: error

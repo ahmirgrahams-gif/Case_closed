@@ -19,7 +19,7 @@ function renderer(platform,overrides={}){
   windowsSecurity:platform==='win32',publisherSignature:platform==='win32',...overrides}:null;
  const context={window:{caseClosedDevice:native?{
    scan:()=>{},requestDefenderQuickScan:()=>{},localStatus:()=>{},localInvestigate:()=>{},openOllamaDownload:()=>{}
-  }:undefined},caps,app:{innerHTML:''},html:value=>String(value??''),
+  }:undefined},caps,route:'scan',app:{innerHTML:''},html:value=>String(value??''),
   document:{querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null},
   alertState:{background:true,notifications:true,autoStart:false,startupSupported:false,
    startupReason:platform==='darwin'?'This unsigned Mac review build does not configure login startup. Open the app manually.':'',
@@ -37,7 +37,7 @@ test('macOS renderer does not expose native Windows security actions or imply a 
  view.run('renderScan()');
  assert.match(view.html(),/Checks available memory, CPU activity and storage on this Mac/);
  assert.doesNotMatch(view.html(),/id="defender-request"|Windows Firewall|Windows Security · Quick Scan/);
- view.run('renderAlerts()');
+ view.run('route="alerts";renderAlerts()');
  assert.match(view.html(),/macOS security limits/);
  assert.match(view.html(),/does not check macOS code signing or malware/);
  assert.match(view.html(),/Move to Trash/);
@@ -54,14 +54,14 @@ test('Windows security controls require explicit platform capabilities and remai
  supported.run('renderScan()');
  assert.match(supported.html(),/id="defender-request"/);
  assert.match(supported.html(),/Windows Firewall and Microsoft Defender status/);
- supported.run('renderAlerts()');
+ supported.run('route="alerts";renderAlerts()');
  assert.match(supported.html(),/Microsoft Defender detection history/);
  assert.match(supported.html(),/Publisher signature: Unavailable/);
  assert.match(supported.html(),/Move to Recycle Bin/);
  const restricted=renderer('win32',{defenderQuickScan:false,defenderHistory:false,windowsSecurity:false});
  restricted.run('renderScan()');
  assert.doesNotMatch(restricted.html(),/id="defender-request"/);
- restricted.run('renderAlerts()');
+ restricted.run('route="alerts";renderAlerts()');
  assert.doesNotMatch(restricted.html(),/Microsoft Defender detection history/);
 });
 
@@ -70,7 +70,7 @@ test('browser preview does not render native scan, file or Ollama installation c
  view.run('renderScan()');
  assert.match(view.html(),/This browser preview cannot access device information/);
  assert.doesNotMatch(view.html(),/id="scan-now"|id="defender-request"/);
- view.run('renderAlerts()');
+ view.run('route="alerts";renderAlerts()');
  assert.doesNotMatch(view.html(),/id="file-inspect"|Microsoft Defender detection history/);
  const setup=view.run('renderLocalAISetup()');
  assert.match(setup,/This browser preview provides offline guided troubleshooting/);
@@ -82,4 +82,19 @@ test('scan limitations returned by the native bridge remain visible beside measu
  view.run(`deviceScan={checks:[],limitations:['No malware or code-signing inspection is performed.']};renderScan();`);
  assert.match(view.html(),/Scan limits/);
  assert.match(view.html(),/No malware or code-signing inspection is performed/);
+});
+
+// A native response can finish after the user opens a different screen. Use
+// the real renderer entry points so the Casebook cannot be replaced by that work.
+test('late native refreshes cannot replace the current Casebook screen',()=>{
+ const view=renderer('darwin');
+ const smartRenderer=section('function renderSmart(){','let alertState=null');
+ const companionRenderer=section('function renderCompanion(){','function renderUpdates(){');
+ vm.runInContext(smartRenderer+'\n'+companionRenderer,view.context);
+ view.context.route='cases';
+ view.context.app.innerHTML='<article class="saved-case">Recorded monitor result</article>';
+ for(const render of ['renderScan()','renderAlerts()','renderSmart()','renderCompanion()']){
+  view.run(render);
+  assert.equal(view.html(),'<article class="saved-case">Recorded monitor result</article>',render+' must keep the current page');
+ }
 });

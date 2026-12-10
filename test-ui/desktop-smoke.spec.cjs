@@ -2,6 +2,26 @@ const {test,expect}=require("@playwright/test");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
 const url=pathToFileURL(path.resolve(__dirname,"..","index.html")).href;
+async function navigateTo(page,route){
+ const button=page.locator('button[data-route="'+route+'"]');
+ if(!await button.isVisible())await page.locator('#nav-more').click();
+ await button.click();
+}
+async function openDetails(page,id){
+ const details=page.locator('#'+id);
+ if(!await details.evaluate(element=>element.open))await details.locator(':scope > summary').click();
+}
+async function assertReloadedRecord(page,symptom){
+ const state=await page.evaluate(()=>({
+  stored:JSON.parse(localStorage.getItem('ccai-cases-v1')||'[]').map(record=>record.report),
+  loaded:typeof cases==='undefined'?null:cases.map(record=>record.report),
+  active:document.querySelector('button[data-route].active')?.dataset.route,
+  screen:document.querySelector('#app')?.textContent?.slice(0,1600)
+ }));
+ expect(state.stored,'Persisted storage after reload: '+JSON.stringify(state)).toContain(symptom);
+ expect(state.loaded,'Renderer record snapshot after reload: '+JSON.stringify(state)).toContain(symptom);
+}
+
 test.beforeEach(async ({page})=>{
   await page.addInitScript(()=>{
     if(!new URLSearchParams(location.search).has("show-tour"))localStorage.setItem("caseClosedFirstRunTour_v2","done");
@@ -121,8 +141,9 @@ async function readDownload(download){
 }
 
 test("typed issue can attach OS evidence and use reliable offline steps without Qwen3.5",async({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator("#smart-report").fill("My laptop is very slow when I open programs.");
+  await openDetails(page,'case-evidence-options');
   await page.locator("#smart-evidence-scan").click();
   await expect(page.getByText("Storage is low").first()).toBeVisible();
   await expect(page.locator("#smart-report")).toHaveValue("My laptop is very slow when I open programs.");
@@ -133,6 +154,7 @@ test("typed issue can attach OS evidence and use reliable offline steps without 
   await expect(page.getByText("Six suggested checks")).toBeVisible();
 });
 test("Shield setup assistant detects browsers, offers safe unpublished fallback and verifies pairing",async({page})=>{
+  await openDetails(page,'home-tools');
   await page.locator("#shield-home").click();
   await expect(page.getByText("Choose your browser")).toBeVisible();
   await expect(page.getByText(/Detected: Google Chrome, Microsoft Edge/)).toBeVisible();
@@ -151,11 +173,11 @@ test("Shield setup assistant detects browsers, offers safe unpublished fallback 
   await expect(page.getByText(/Connected and recently checked in/)).toBeVisible();
   await page.getByRole("button",{name:"Open website preview"}).click();
   await expect(page.getByText("Companion action: preview opened.")).toBeVisible();
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await expect(page.locator("#smart-report")).toBeVisible();
 });
 test("unrelated questions are stopped before local or cloud AI invocation",async({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator("#smart-report").fill("Please write a chocolate cake recipe for me on my computer.");
   await page.locator("#smart-begin").click();
   await expect(page.getByRole("alert")).toContainText("only helps with computer");
@@ -163,7 +185,8 @@ test("unrelated questions are stopped before local or cloud AI invocation",async
   expect(await page.evaluate(()=>({local:window.__localPayloads,cloud:window.__cloudPayloads}))).toEqual({local:[],cloud:[]});
 });
 test("type a custom issue, download Qwen3.5, and receive grounded local AI guidance",async({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
+  await openDetails(page,'case-ai-options');
   await expect(page.locator("#local-download")).toBeVisible();
   await page.locator("#smart-report").fill("My laptop's Wi-Fi drops every five minutes, but my phone works.");
   await page.locator("#local-download").click();
@@ -179,7 +202,8 @@ test("type a custom issue, download Qwen3.5, and receive grounded local AI guida
 });
 test("Ollama not running shows a real Windows install action, with offline fallback",async({page})=>{
   await page.evaluate(()=>{window.__ollamaRunning=false;});
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
+  await openDetails(page,'case-ai-options');
   await page.locator("#local-refresh").click();
   await expect(page.locator("#local-install-ollama")).toBeVisible();
   await expect(page.locator("#smart-begin")).toBeVisible();
@@ -198,21 +222,22 @@ test("first-run tutorial opens the Shield setup assistant directly",async({page}
  await expect(page.getByText("Choose your browser")).toBeVisible();
 });
 test("guided tutorial is skippable and can be restarted from sidebar",async({page})=>{
-  await page.locator('button[data-route="tour"]').click();
+  await navigateTo(page,'tour');
   await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
   await expect(page.getByText("Meet your device detective.")).toBeVisible();
   for(let i=0;i<6;i++)await page.locator("#tour-next").click();
   await expect(page.getByText("Verify the fix, then close the case.")).toBeVisible();
   await page.locator("#tour-next").click();
   await expect(page.locator("#smart-report")).toBeVisible();
-  await page.locator('button[data-route="tour"]').click();
+  await navigateTo(page,'tour');
   await expect(page.getByRole("dialog",{name:"Getting started with Case Closed AI"})).toBeVisible();
   await page.locator("#tour-skip").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 test("typed problem can reach live AI with explicit consent and get tailored steps",async({page})=>{
   await page.evaluate(()=>{window.__cloudAvailable=true});
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
+  await openDetails(page,'case-ai-options');
   await expect(page.locator("#smart-cloud-begin")).toBeVisible();
   await page.locator("#smart-report").fill("My laptop's Wi-Fi keeps cutting out but my phone works.");
   await page.locator("#smart-cloud-begin").click();
@@ -229,7 +254,7 @@ test("typed problem can reach live AI with explicit consent and get tailored ste
   await expect(page.getByText("Update using the computer manufacturer's official driver.")).toBeVisible();
 });
 test("typing your own symptom leads to relevant adaptive questions and specific steps",async ({page})=>{
-  await page.getByRole("button",{name:/Describe your problem/i}).click();
+  await page.locator("#open").click();
   await expect(page.locator("#smart-report")).toBeVisible();
   await expect(page.locator("#ai-key")).toHaveCount(0);
   await page.locator("#smart-report").fill("My Wi-Fi disconnects every 10 minutes and only this laptop is affected.");
@@ -247,7 +272,7 @@ test("typing your own symptom leads to relevant adaptive questions and specific 
   await expect(page.getByText("Saved to your local casebook.")).toBeVisible();
 });
 test("typed Windows Update problem produces guidance after three questions",async ({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   const report=page.locator("#smart-report");
   await report.fill("Windows update fails at 90 percent with error 0x80070005.");
   await page.locator("#smart-begin").click();
@@ -258,7 +283,7 @@ test("typed Windows Update problem produces guidance after three questions",asyn
   await expect(page.getByText(/0x80070005/).first()).toBeVisible();
 });
 test("typing a novel Bluetooth symptom asks three questions before cause",async ({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator("#smart-report").fill("My Bluetooth headset keeps disconnecting every five minutes.");
   await page.locator("#smart-begin").click();
   await expect(page.getByText(/QUESTION 1 OF 3/)).toBeVisible();
@@ -268,25 +293,26 @@ test("typing a novel Bluetooth symptom asks three questions before cause",async 
   await expect(page.getByText("Bluetooth connection instability")).toBeVisible();
 });
 test("unknown typed symptom gives honest limitation and accepts extra free text",async ({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator("#smart-report").fill("My computer has an unusual problem: a blue rectangle emits a strange tone.");
   await page.locator("#smart-begin").click();
   await finishDiagnosticQuestions(page);
   await expect(page.getByText("Issue needs more investigation")).toBeVisible();
   await expect(page.getByText(/not matched a specific troubleshooting guide/i)).toBeVisible();
+  await openDetails(page,'case-refine-options');
   await page.locator("#smart-more").fill("Actually I see a Windows blue screen stop code 0x0000007E.");
   await page.locator("#smart-refine").click();
   await finishDiagnosticQuestions(page);
   await expect(page.getByText("Windows stop error — investigate its exact code")).toBeVisible();
 });
 test("suggested starting point prefills issue and asks specific questions",async ({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator('[data-starter="2"]').click();
   await expect(page.getByText("What made you think this file was suspicious?")).toBeVisible();
   await expect(page.getByText(/file I don't recognize/i)).toBeVisible();
 });
 test("scan evidence can open a case without requiring a key",async ({page})=>{
-  await page.locator('button[data-route="scan"]').click();
+  await navigateTo(page,'scan');
   await page.locator("#scan-now").click();
   await expect(page.getByText("Storage is low").first()).toBeVisible();
   await page.locator("[data-investigate]").first().click();
@@ -295,16 +321,16 @@ test("scan evidence can open a case without requiring a key",async ({page})=>{
   await expect(page.locator("#smart-restart")).toBeVisible();
 });
 test("Windows capabilities keep Defender scan and detection-history controls available",async({page})=>{
-  await page.locator('button[data-route="scan"]').click();
+  await navigateTo(page,'scan');
   await expect(page.locator('#defender-request')).toBeVisible();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#defender-request').click();
   await expect(page.getByText('Defender scan requested. Review Windows Security.')).toBeVisible();
-  await page.locator('button[data-route="alerts"]').click();
+  await navigateTo(page,'alerts');
   await expect(page.getByRole('heading',{name:'Microsoft Defender detection history'})).toBeVisible();
 });
 test("alerts and file review controls are connected",async ({page})=>{
-  await page.locator('button[data-route="alerts"]').click();
+  await navigateTo(page,'alerts');
   await expect(page.locator("#alert-save")).toBeVisible();
   await page.locator("#alert-refresh").click();
   await page.locator("#file-inspect").click();
@@ -313,7 +339,7 @@ test("alerts and file review controls are connected",async ({page})=>{
   await expect(page.getByText("No change was made.")).toBeVisible();
 });
 test("verification checklist must be completed before a case can be marked resolved",async ({page})=>{
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator('#smart-report').fill("My Wi-Fi disconnects all the time at home.");
   await page.locator('#smart-begin').click();
   await page.locator('[data-answer-value="all"]').click();
@@ -331,7 +357,7 @@ test("verification checklist must be completed before a case can be marked resol
   await expect(page.getByText('Saved to your local casebook.')).toBeVisible();
 });
 test("review vault requires explicit action and supports restore",async ({page})=>{
-  await page.locator('button[data-route="alerts"]').click();
+  await navigateTo(page,'alerts');
   await expect(page.locator('#alert-save')).toBeVisible();
   await page.locator('#file-inspect').click();
   await page.locator('#file-hold').click();
@@ -341,9 +367,9 @@ test("review vault requires explicit action and supports restore",async ({page})
   await expect(page.getByText('File restored.')).toBeVisible();
 });
 test("update log and casebook are navigable",async ({page})=>{
-  await page.locator('button[data-route="updates"]').click();
+  await navigateTo(page,'updates');
   await expect(page.getByText("Version 0.6.0")).toBeVisible();
-  await page.locator('button[data-route="cases"]').click();
+  await navigateTo(page,'cases');
   await page.locator("#newcase").click();
   await expect(page.locator("#smart-report")).toBeVisible();
 });
@@ -373,7 +399,7 @@ const hardwareScenarios=[
 for(const scenario of hardwareScenarios){
  for(const entry of ['typed','shortcut']){
   test(scenario.id+' '+entry+': '+scenario.name,async({page})=>{
-   await page.locator('button[data-route="smart"]').click();
+   await navigateTo(page,'smart');
    if(entry==='typed'){
     await page.locator('#smart-report').fill(scenario.symptom);
     await page.locator('#smart-begin').click();
@@ -393,7 +419,7 @@ for(const scenario of hardwareScenarios){
 }
 
 test('monitor without power changes both the likely cause and the leading checks',async({page})=>{
- await page.locator('button[data-route="smart"]').click();
+ await navigateTo(page,'smart');
  await page.getByRole('button',{name:'Monitor says no signal',exact:true}).click();
  await answerQuestions(page,['no','no','no']);
  await expect(page.getByText('Both devices lack power',{exact:true}).first()).toBeVisible();
@@ -404,7 +430,7 @@ test('monitor without power changes both the likely cause and the leading checks
 });
 
 test('USB storage receives external checks instead of internal drive reseating',async({page})=>{
- await page.locator('button[data-route="smart"]').click();
+ await navigateTo(page,'smart');
  await page.locator('#smart-report').fill('My external USB hard drive keeps disappearing.');
  await page.locator('#smart-begin').click();
  await answerQuestions(page,['sometimes','yes','usb']);
@@ -415,7 +441,7 @@ test('USB storage receives external checks instead of internal drive reseating',
 });
 
 test('a case cannot be saved open without a reason or an observed result for an attempted check',async({page})=>{
- await page.locator('button[data-route="smart"]').click();
+ await navigateTo(page,'smart');
  await page.locator('#smart-report').fill('My computer stopped turning on');
  await page.locator('#smart-begin').click();
  await answerQuestions(page,['none','desktop','no']);
@@ -432,7 +458,8 @@ test('a case cannot be saved open without a reason or an observed result for an 
  await page.locator('#smart-notfixed').click();
  await expect(page.getByText('Saved to your local casebook.')).toBeVisible();
  await page.reload();
- await page.locator('button[data-route="cases"]').click();
+ await assertReloadedRecord(page,'My computer stopped turning on');
+ await navigateTo(page,'cases');
  await expect(page.locator('.saved-case')).toContainText(reason);
  await expect(page.locator('.saved-case')).toContainText(result);
  const [record]=await savedCases(page);
@@ -454,7 +481,7 @@ test('resolved monitor case survives reload with exact answers, attempts, observ
  const observation='Same PC, monitor and HDMI input 1: original cable had no image; replacement cable displayed the desktop.';
  const retest='Restarted the same PC twice with the replacement cable; the original monitor showed the desktop both times.';
  const notes='Synthetic UI acceptance record; physical laptop rehearsal is a separate check.';
- await page.locator('button[data-route="smart"]').click();
+ await navigateTo(page,'smart');
  await page.locator('#smart-report').fill(symptom);
  await page.locator('#smart-begin').click();
  await answerQuestions(page,['yes','yes','cable']);
@@ -489,7 +516,7 @@ test('resolved monitor case survives reload with exact answers, attempts, observ
  const [liveDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#smart-download-ticket').click()]);
  const liveTicket=await readDownload(liveDownload);
  await page.reload();
- await page.locator('button[data-route="cases"]').click();
+ await navigateTo(page,'cases');
  expect(await savedCases(page)).toEqual(before);
  const card=page.locator('.saved-case').first();
  await expect(card).toContainText(symptom);
@@ -504,7 +531,7 @@ test('resolved monitor case survives reload with exact answers, attempts, observ
 });
 
 test('technician can export an open ticket and re-export the same recorded details after saving',async({page})=>{
- await page.locator('button[data-route="smart"]').click();
+ await navigateTo(page,'smart');
  await page.locator('#smart-report').fill('My computer is not detecting RAM after an upgrade.');
  await page.locator('#smart-begin').click();
  await answerQuestions(page,['beeps','yes','untested']);
@@ -519,7 +546,7 @@ test('technician can export an open ticket and re-export the same recorded detai
  expect(initial).toContain('Test the theory to determine the cause');
  expect(initial).toContain('  6. ');
  await page.locator('#smart-notfixed').click();
- await page.locator('button[data-route="cases"]').click();
+ await navigateTo(page,'cases');
  const [saved]=await Promise.all([page.waitForEvent('download'),page.locator('[data-ticket-download]').first().click()]);
  const exported=await readDownload(saved);
  expect(exported).toContain(note);
@@ -533,10 +560,11 @@ for(const mode of ['local','cloud']){
    window.__ollamaInstalled=selected==='local';
    window.__cloudAvailable=selected==='cloud';
   },mode);
-  await page.locator('button[data-route="smart"]').click();
+  await navigateTo(page,'smart');
   await page.locator('#smart-report').fill('Monitor says no signal');
   await page.locator('#smart-begin').click();
   await answerQuestions(page,['yes','yes','cable']);
+  await openDetails(page,'case-ai-options');
   if(mode==='cloud')await page.locator('#cloud-consent').check();
   await page.locator(mode==='local'?'#smart-local-begin':'#smart-cloud-begin').click();
   const field=mode==='local'?'__localPayloads':'__cloudPayloads';
@@ -558,7 +586,7 @@ for(const mode of ['local','cloud']){
 
 test('optional AI cannot relabel an action that already has an observed result',async({page})=>{
  await page.evaluate(()=>{window.__ollamaInstalled=true;});
- await page.locator('button[data-route="smart"]').click();
+ await navigateTo(page,'smart');
  await page.locator('#smart-report').fill('My Wi-Fi disconnects all the time at home.');
  await page.locator('#smart-begin').click();
  await page.locator('[data-answer-value="all"]').click();
@@ -568,6 +596,7 @@ test('optional AI cannot relabel an action that already has an observed result',
  const verification=await page.locator('.verify-step').evaluateAll(nodes=>nodes.map(node=>node.parentElement.textContent.trim()));
  const observation='Other devices lost Wi-Fi at the same time; recorded before requesting an AI explanation.';
  await recordAttempt(page,0,observation);
+ await openDetails(page,'case-ai-options');
  await page.locator('#smart-local-begin').click();
  await expect(page.locator('[data-attempt-index="0"]').locator('..')).toHaveText(original);
  await expect(page.locator('[data-attempt-index="0"]')).toBeChecked();

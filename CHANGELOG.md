@@ -1,5 +1,13 @@
 # Case Closed AI — Update Log
 
+## v0.12.0 — December 10, 2026 (focused presentation workflow)
+
+- Added a five-minute presentation path around the real monitor investigation, with simpler core navigation and optional advanced tools.
+- Kept actual diagnostic answers, action observations, verification and full Casebook records; presentation mode does not fabricate a repair or bypass resolution requirements.
+- Added concise presentation/rehearsal guidance covering the audience, three IT facts, team contributions and judge questions.
+- Preserved the original startup animation, artwork and timing. Only the prelaunch installation graphics use the refined artwork.
+
+
 ## v0.11.1 — December 10, 2026 (installer-only graphics correction)
 
 - Restored the original startup screen, animation, app mark and 3.6-second minimum timing exactly as requested. The appearance changes belong to the Install/Next/Finish setup experience before the app opens.

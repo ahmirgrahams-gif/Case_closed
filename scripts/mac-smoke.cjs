@@ -109,6 +109,17 @@ async function downloadTicket(page,button){
 async function readSavedCases(page){
   return page.evaluate(()=>JSON.parse(localStorage.getItem("ccai-cases-v1")||"[]"));
 }
+async function navigate(page,route){
+  const button=page.locator('button[data-route="'+route+'"]');
+  if(!await button.isVisible())await page.locator("#nav-more").click();
+  await button.click();
+  await expect(button).toHaveClass(/active/);
+}
+async function expectPresentationStage(page,id){
+  await expect(page.locator('[data-demo-stage="'+id+'"]').first()).toHaveAttribute("aria-current","step");
+  await expect(page.locator('.investigation-record [data-workflow-stage]:visible')).toHaveCount(1);
+  await expect(page.locator('.investigation-record [data-workflow-stage="'+id+'"]')).toBeVisible();
+}
 async function captureStartupPreview(architecture){
   try{
     const opened=electronApp.waitForEvent("window",{timeout:10000});
@@ -167,6 +178,10 @@ async function main(){
   assert.equal(settings.autoStart,false);
   assert.equal(settings.monitor?.enabled,false);
   summary.smokePreferences={background:settings.background,notifications:settings.notifications,autoStart:settings.autoStart};
+  await expect(mainPage.locator("#nav-more")).toHaveAttribute("aria-expanded","false");
+  await expect(mainPage.locator("#nav-tools")).toBeHidden();
+  await expect(mainPage.locator("#start-demo")).toBeVisible();
+  await mainPage.screenshot({path:path.join(outputDir,"home-"+runtime.arch+".png"),fullPage:true});
 
   phase("Checking real macOS read-only diagnostics with external connectivity disabled");
   const scan=await mainPage.evaluate(()=>window.caseClosedDevice.scan({internet:false}));
@@ -181,20 +196,20 @@ async function main(){
   assert.ok(scan.checks.every(check=>check.id!=="defender"&&!/^Get-(?:Mp|NetFirewall)/.test(check.source||"")),"Mac scan exposed Windows-only security readings");
   summary.nativeScan=scan;
 
-  await mainPage.locator('button[data-route="scan"]').click();
+  await navigate(mainPage,"scan");
   await expect(mainPage.locator("#defender-request")).toHaveCount(0);
   await expect(mainPage.locator("#remotecheck")).not.toBeChecked();
   await mainPage.locator("#scan-now").click();
   await expect(mainPage.locator("#scan-again")).toBeVisible();
   await expect(mainPage.getByText("Memory snapshot",{exact:true}).first()).toBeVisible();
   await expect(mainPage.locator("#defender-request")).toHaveCount(0);
-  await mainPage.locator('button[data-route="alerts"]').click();
+  await navigate(mainPage,"alerts");
   await expect(mainPage.locator("#alert-save")).toBeVisible();
   await expect(mainPage.locator("#alert-save")).toBeEnabled();
   await expect(mainPage.getByRole("heading",{name:"Microsoft Defender detection history",exact:true})).toHaveCount(0);
   await expect(mainPage.getByRole("heading",{name:"macOS security limits",exact:true})).toBeVisible();
 
-  phase("Completing a synthetic monitor investigation through real packaged UI and saving it");
+  phase("Completing the six-stage presentation with synthetic observations through the real packaged UI");
   const specimen={
     symptom:"Monitor says no signal",
     theory:"Synthetic smoke observation: changing only the cable restored the picture.",
@@ -203,27 +218,51 @@ async function main(){
     retest:"Synthetic smoke retest: the original monitor displayed the desktop after two restarts.",
     notes:"Automated packaged-app acceptance case only. No physical cable repair was performed; these observations test recording and persistence."
   };
-  await mainPage.locator('button[data-route="smart"]').click();
-  await mainPage.locator("#smart-report").fill(specimen.symptom);
+  await navigate(mainPage,"home");
+  await mainPage.locator("#start-demo").click();
+  await expect(mainPage.locator("body")).toHaveClass(/presentation-mode/);
+  await expect(mainPage.locator("#nav-tools")).toBeHidden();
+  await expect(mainPage.locator("#smart-report")).toHaveValue(specimen.symptom);
+  assert.deepEqual(await readSavedCases(mainPage),[],"Starting presentation mode must not create a pre-completed case");
+  await expect(mainPage.locator("[data-answer-value]")).toHaveCount(0);
   await mainPage.locator("#smart-begin").click();
   for(const value of ["yes","yes","cable"])await mainPage.locator('[data-answer-value="'+value+'"]').click();
   await expect(mainPage.locator(".investigation-record [data-workflow-stage]")).toHaveCount(6);
   await expect(mainPage.locator(".attempt-step")).toHaveCount(6);
+  await expectPresentationStage(mainPage,"theory");
+  await expect(mainPage.getByRole("heading",{name:"Original display cable or cable connection",exact:true})).toBeVisible();
+  await expect(mainPage.locator(".demo-fact")).toContainText("Power and video signal are separate");
+  await mainPage.screenshot({path:path.join(outputDir,"presentation-"+runtime.arch+".png"),fullPage:true});
   await expect(mainPage.locator("#smart-fixed")).toBeDisabled();
+  await mainPage.locator("#demo-next").click();
+  await expectPresentationStage(mainPage,"test");
+  await expect(mainPage.locator(".demo-fact")).toContainText("Change one variable at a time");
+  await expect(mainPage.locator("#smart-theory-result")).toHaveValue("");
+  await mainPage.locator("#smart-theory-result").fill(specimen.theory);
+  await mainPage.locator("#demo-next").click();
+  await expectPresentationStage(mainPage,"plan");
+  await expect(mainPage.locator(".attempt-step:visible")).toHaveCount(1);
+  await expect(mainPage.locator("#demo-extra-checks")).not.toHaveAttribute("open","");
+  await expect(mainPage.locator("#smart-plan-notes")).toHaveValue("");
+  await mainPage.locator("#smart-plan-notes").fill(specimen.plan);
+  await mainPage.locator('[data-attempt-index="0"]').check();
+  await mainPage.locator('[data-action-result="0"]').fill(specimen.result);
+  await mainPage.locator("#demo-next").click();
+  await expectPresentationStage(mainPage,"verify");
+  await expect(mainPage.locator(".demo-fact")).toContainText("Verification repeats the original task");
   const verifyCount=await mainPage.locator(".verify-step").count();
   assert.ok(verifyCount>0);
   for(let index=0;index<verifyCount;index++)await mainPage.locator(".verify-step").nth(index).check();
   await expect(mainPage.locator("#smart-fixed")).toBeDisabled();
-  await mainPage.locator("#smart-theory-result").fill(specimen.theory);
-  await mainPage.locator("#smart-plan-notes").fill(specimen.plan);
-  await mainPage.locator('[data-attempt-index="0"]').check();
-  await mainPage.locator('[data-action-result="0"]').fill(specimen.result);
+  await expect(mainPage.locator("#smart-verification-notes")).toHaveValue("");
   await mainPage.locator("#smart-verification-notes").fill(specimen.retest);
+  await mainPage.locator("#demo-next").click();
+  await expectPresentationStage(mainPage,"document");
   await mainPage.locator("#smart-tech-notes").fill(specimen.notes);
   await expect(mainPage.locator("#smart-fixed")).toBeEnabled();
   await mainPage.locator("#smart-fixed").click();
   await expect(mainPage.getByText("Saved to your local casebook.",{exact:true})).toBeVisible();
-  await expect(mainPage.locator("#smart-tech-notes")).not.toBeEditable();
+  await expect(mainPage.locator("#smart-tech-notes")).toHaveCount(0);
   const saved=await readSavedCases(mainPage);
   assert.equal(saved.length,1,"The fresh profile should contain only the synthetic smoke case");
   assert.equal(saved[0].report,specimen.symptom);
@@ -238,15 +277,28 @@ async function main(){
   assert.deepEqual(saved[0].verificationChecks,Array.from({length:verifyCount},(_,index)=>index));
   assert.deepEqual(saved[0].stages.map(stage=>stage.id),["identify","theory","test","plan","verify","document"]);
   assert.ok(saved[0].answers.some(answer=>answer.answer==="A different cable restored the picture"));
-  const initialTicket=await downloadTicket(mainPage,mainPage.locator("#smart-download-ticket"));
+  await mainPage.locator("#demo-view-case").click();
+  const presentationCard=mainPage.locator(".saved-case");
+  await expect(presentationCard).toHaveCount(1);
+  await expect(presentationCard).toContainText(specimen.symptom);
+  await expect(presentationCard).toContainText(specimen.result);
+  await expect(presentationCard).toContainText(specimen.retest);
+  await expect(presentationCard.locator(".status")).toContainText("USER VERIFIED");
+  await mainPage.screenshot({path:path.join(outputDir,"presentation-saved-"+runtime.arch+".png"),fullPage:true});
+  const initialTicket=await downloadTicket(mainPage,mainPage.locator("#demo-download-ticket"));
   for(const value of Object.values(specimen))assert.ok(initialTicket.includes(value),"Ticket lost recorded text: "+value);
   summary.savedCase=saved[0];
+  summary.presentation={stages:["identify","theory","test","plan","verify","document"],saved:true,observations:"Synthetic acceptance-test data, not a physical hardware repair"};
+  await mainPage.locator("#demo-exit").click();
+  await expect(mainPage.locator("body")).not.toHaveClass(/presentation-mode/);
+  await expect(mainPage.locator(".saved-case")).toContainText(specimen.notes);
+  assert.deepEqual(await readSavedCases(mainPage),saved,"Exiting presentation mode changed the saved case");
 
   phase("Restarting the packaged app and checking the saved case and exported ticket");
   await closeApp();
   await launchApp();
   assert.deepEqual(await readSavedCases(mainPage),saved,"Saved case changed after an actual app restart");
-  await mainPage.locator('button[data-route="cases"]').click();
+  await navigate(mainPage,"cases");
   const card=mainPage.locator(".saved-case").first();
   await expect(card).toContainText(specimen.symptom);
   await expect(card).toContainText(specimen.result);
@@ -258,7 +310,7 @@ async function main(){
   await fs.writeFile(path.join(outputDir,"synthetic-case-ticket.txt"),restoredTicket,"utf8");
   await captureStartupPreview(runtime.arch);
   summary.passed=true;
-  phase("PASS: packaged launch, macOS native scan, platform controls, case save/restart and ticket export");
+  phase("PASS: packaged launch, macOS native scan, presentation workflow, case save/restart and exact ticket export");
 }
 
 (async()=>{

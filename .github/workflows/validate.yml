@@ -12,6 +12,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,8 +35,16 @@ jobs:
       - name: Verify Electron launcher syntax
         run: node --check desktop/main.cjs
       - name: Install dependencies
+        timeout-minutes: 8
         run: npm install --no-audit --no-fund
       - name: Install Chromium
+        timeout-minutes: 8
         run: npx playwright install --with-deps chromium
       - name: Test clickable app routes and native bridge
         run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: CaseClosedAI-UI-failure-context
+          path: test-results/
+          if-no-files-found: ignore

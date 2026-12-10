@@ -41,8 +41,8 @@ jobs:
       - name: Verify universal architecture, signatures and bundled resources
         run: |
           APP="dist/mac-universal/Case Closed AI.app"
-          lipo -verify_arch x86_64 arm64 "$APP/Contents/MacOS/Case Closed AI"
-          lipo -verify_arch x86_64 arm64 "$APP/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+          lipo "$APP/Contents/MacOS/Case Closed AI" -verify_arch x86_64 arm64
+          lipo "$APP/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" -verify_arch x86_64 arm64
           codesign --verify --deep --strict --verbose=2 "$APP"
           test -f "$APP/Contents/Resources/case-closed-shield/manifest.json"
           test -f "$APP/Contents/Resources/case-closed-shield/desktop-bridge.js"
@@ -55,6 +55,7 @@ jobs:
           mkdir -p dist/mac-download
           cp dist/*.dmg dist/mac-download/
           cp docs/macOS-README.txt dist/mac-download/START-HERE.txt
+          cp docs/demo-day-checklist.md dist/mac-download/DEMO-DAY-GUIDE.md
           cd dist/mac-download
           shasum -a 256 ./*.dmg > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4

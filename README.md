@@ -8,7 +8,7 @@
 
 1. Open the link above and choose the newest **successful** run on the **main** branch.
 2. Under **Artifacts**, select **CaseClosedAI-Windows-review-unsigned**. GitHub may ask you to sign in to download workflow artifacts.
-3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.11.1-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
+3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.12.0-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
 4. Keep Microsoft Defender enabled. The installer is **unsigned**, so Windows SmartScreen may flag its unverified publisher. Do not bypass security warnings unless you trust the source and understand the risk.
 
 **Official releases:** [View published releases](https://github.com/ahmirgrahams-gif/Case_closed/releases/latest). No GitHub Release is published yet. An Actions artifact is a **review/test build**, not a signed or independently verified production release. Workflow artifacts expire, so the latest successful run must be checked.
@@ -18,14 +18,22 @@
 **[Download Case Closed AI for Mac (latest successful build)](https://github.com/ahmirgrahams-gif/Case_closed/actions/workflows/macos-review.yml?query=branch%3Amain+is%3Asuccess)**
 
 1. Select the newest successful run on `main`, then download **CaseClosedAI-Mac-universal-review** under Artifacts.
-2. Extract the ZIP and open `CaseClosedAI-0.11.1-mac-universal.dmg` (or the version named in your download).
+2. Extract the ZIP and open `CaseClosedAI-0.12.0-mac-universal.dmg` (or the version named in your download).
 3. Drag **Case Closed AI** to **Applications**, wait for the copy to finish, then launch it from Applications.
 
 The universal app includes **Apple Silicon and Intel** executables and requires **macOS 11 or later**. It has an **ad-hoc integrity signature**, not an Apple Developer ID signature or Apple notarization. macOS may warn about an unverified developer. Read [Apple's guidance](https://support.apple.com/en-us/102445) and the included `START-HERE.txt`; an app-specific exception should only be made for a download you trust. A managed Mac may require its administrator's approval. Do not disable system-wide protection.
 
 The Mac version includes offline investigations, complete Casebook records/export, CPU/memory/disk observations, optional network checks, local Ollama integration, and Chrome/Edge Shield setup. **Defender scanning/history and Windows Authenticode inspection remain Windows-only.** Mac observations do not report XProtect scan results or certify a device malware-free. Login launch is unavailable in this Mac review build. File actions remain subject to macOS permissions. [Mac validation record](docs/macos-validation.md).
 
-## What's in v0.11.1 — Mac compatibility and installation polish
+## Five-minute presentation
+
+Choose **Start demo** for a focused monitor investigation using the real troubleshooting rules and local Casebook. The walkthrough keeps the problem, three diagnostic questions, likely cause, observed check, verification and saved case in one clear route. Answers and results are entered by the presenter; the app does not invent a successful repair. If verification is unavailable, save an open case with the reason and next step.
+
+Core navigation emphasizes Home, Open a case and Casebook. Additional scanning, AI and security tools remain optional. The original smooth startup animation is preserved; installation artwork is updated separately.
+
+The included [Demo Day guide](docs/demo-day-checklist.md) provides a five-minute outline, three IT facts, teammate/judge preparation and a real-laptop rehearsal checklist.
+
+## Mac compatibility and installation polish
 
 - Universal macOS app with a drag-to-Applications disk image and a native menu-bar icon/application menu.
 - Platform-aware scan, alerts, file-review, startup, and AI setup controls; Mac users receive the Mac Ollama download page.
