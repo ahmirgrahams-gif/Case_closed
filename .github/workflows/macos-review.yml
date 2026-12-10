@@ -1,0 +1,106 @@
+name: Build macOS Review App
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'src/**', 'package.json', 'browser-extension/**', 'desktop/**', 'assets/**', 'scripts/**', 'test/**', 'test-ui/**', 'playwright.config.cjs', '.github/workflows/macos-review.yml']
+concurrency:
+  group: macos-review-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build universal app and test Apple Silicon
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      CASE_CLOSED_SMOKE_EXPECT_ARCH: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Configure optional hosted AI endpoint
+        env:
+          CASE_CLOSED_AI_URL: ${{ vars.CASE_CLOSED_AI_URL }}
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const value=(process.env.CASE_CLOSED_AI_URL||'').trim();
+          if(value){
+            const url=new URL(value);
+            if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw new Error('CASE_CLOSED_AI_URL must be an HTTPS origin only.');
+            fs.writeFileSync('desktop/service-url.json',JSON.stringify({url:url.origin},null,2)+'\n');
+          }else console.log('No hosted AI endpoint configured; offline guides remain available.');
+          NODE
+      - run: npm test
+      - run: npm run build:mac
+      - name: Verify universal architecture, signatures and bundled resources
+        run: |
+          APP="dist/mac-universal/Case Closed AI.app"
+          lipo -verify_arch x86_64 arm64 "$APP/Contents/MacOS/Case Closed AI"
+          lipo -verify_arch x86_64 arm64 "$APP/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          test -f "$APP/Contents/Resources/case-closed-shield/manifest.json"
+          test -f "$APP/Contents/Resources/case-closed-shield/desktop-bridge.js"
+          test -f "$APP/Contents/Resources/website-preview/index.html"
+          /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$APP/Contents/Info.plist"
+      - name: Launch packaged app and save a verified case on Apple Silicon
+        run: npm run test:mac -- "dist/mac-universal/Case Closed AI.app/Contents/MacOS/Case Closed AI"
+      - name: Prepare Mac download
+        run: |
+          mkdir -p dist/mac-download
+          cp dist/*.dmg dist/mac-download/
+          cp docs/macOS-README.txt dist/mac-download/START-HERE.txt
+          cd dist/mac-download
+          shasum -a 256 ./*.dmg > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CaseClosedAI-Mac-universal-review
+          path: dist/mac-download/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CaseClosedAI-Mac-QA-bundle
+          path: dist/*-mac-universal.zip
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CaseClosedAI-Mac-AppleSilicon-smoke
+          path: dist/mac-smoke/
+          if-no-files-found: ignore
+  intel:
+    name: Test same universal app on Intel
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    env:
+      CASE_CLOSED_SMOKE_EXPECT_ARCH: x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: CaseClosedAI-Mac-QA-bundle
+          path: dist/qa
+      - name: Extract exact universal app built above
+        run: |
+          mkdir -p dist/mac-universal
+          ditto -x -k dist/qa/*-mac-universal.zip dist/mac-universal
+          codesign --verify --deep --strict --verbose=2 "dist/mac-universal/Case Closed AI.app"
+      - name: Launch packaged app and save a verified case on Intel
+        run: npm run test:mac -- "dist/mac-universal/Case Closed AI.app/Contents/MacOS/Case Closed AI"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CaseClosedAI-Mac-Intel-smoke
+          path: dist/mac-smoke/
+          if-no-files-found: ignore

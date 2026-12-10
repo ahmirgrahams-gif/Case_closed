@@ -18,7 +18,7 @@ const INSTRUCTIONS=[
 "Ask exactly ONE high-information-gain question at a time (1 to 4 distinct answer options), unless the diagnosis has enough evidence for safe troubleshooting.",
 "For every likely cause provide concrete evidence or state it is a hypothesis. Do not assume correlation proves causation.",
 "Only recommend reversible, safe, low-risk steps. Do not recommend disabling antivirus/firewalls, downloading random utilities, deleting system files, registry edits, remote scripts, or changing enterprise settings.",
-"For suspected malware, recommend Microsoft Defender or the installed trusted security product and point to Windows Security, not custom malware removal.",
+"Use the reported affected device's operating system; host_platform only identifies where this app runs. For suspected malware on Windows, use Windows Security or the installed trusted security product. For a Mac, use appropriate macOS Privacy & Security guidance, trusted security software and Apple/IT support; never claim this app runs XProtect or certifies files as safe.",
 "Verification steps must test the ORIGINAL SYMPTOM and not simply ask whether the user feels better.",
 "When uncertainty is high, ask a focused follow-up. Keep answers succinct and friendly to beginners.",
 "Output ONLY a JSON object with exactly these keys: summary (string), question (string, empty when enough evidence), options (array of strings, max 4), hypotheses (array of objects with cause, why, confidence where confidence is low/moderate/high), safe_steps (array of strings), verification (array of strings).",
@@ -65,7 +65,7 @@ async function investigate(payload){
       body:JSON.stringify({
         model:MODEL,store:false,max_output_tokens:1400,
         instructions:INSTRUCTIONS,
-        input:JSON.stringify({category,symptom,prior_answers:answers,
+        input:JSON.stringify({category,symptom,host_platform:process.platform,prior_answers:answers,
           verified_device_observations:evidence,task:"Investigate this specific case, ask one focused question or give a testable action plan."})
       })
     });

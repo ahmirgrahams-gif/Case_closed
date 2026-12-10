@@ -9,7 +9,9 @@ test.beforeEach(async ({page})=>{
     window.__localPayloads=[];
     window.__cloudPayloads=[];
     window.caseClosedDevice={
-      capabilities:async()=>({native:true,platform:"win32",defenderQuickScan:true}),
+      capabilities:async()=>({native:true,platform:"win32",platformName:"Windows",defenderQuickScan:true,
+        defenderHistory:true,windowsSecurity:true,publisherSignature:true,readOnlyHealthChecks:true,
+        fileReview:true,fileTrash:true,backgroundMonitoring:true}),
       companionAction:async action=>({message:"Companion action: "+action+" opened."}),
       shieldSetupStatus:async()=>({available:true,port:47863,
         browsers:[{id:"chrome",label:"Google Chrome"},{id:"edge",label:"Microsoft Edge"}],
@@ -291,6 +293,15 @@ test("scan evidence can open a case without requiring a key",async ({page})=>{
   await expect(page.locator("#smart-report")).toHaveValue(/Storage/);
   await page.locator("#smart-begin").click();
   await expect(page.locator("#smart-restart")).toBeVisible();
+});
+test("Windows capabilities keep Defender scan and detection-history controls available",async({page})=>{
+  await page.locator('button[data-route="scan"]').click();
+  await expect(page.locator('#defender-request')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#defender-request').click();
+  await expect(page.getByText('Defender scan requested. Review Windows Security.')).toBeVisible();
+  await page.locator('button[data-route="alerts"]').click();
+  await expect(page.getByRole('heading',{name:'Microsoft Defender detection history'})).toBeVisible();
 });
 test("alerts and file review controls are connected",async ({page})=>{
   await page.locator('button[data-route="alerts"]').click();

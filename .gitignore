@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+assets/*.png
+assets/*.ico
+assets/*.bmp
+package-lock.json
+.DS_Store

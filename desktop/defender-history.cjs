@@ -22,9 +22,9 @@ const SCRIPT=[
   "}",
   "@{Available=$true;Detections=$detections} | ConvertTo-Json -Depth 6 -Compress"
 ].join("\n");
-async function defenderHistory(){
-  if(process.platform!=="win32")return {available:false,reason:"Windows only",detections:[]};
-  const {stdout}=await run("powershell.exe",["-NoLogo","-NoProfile","-NonInteractive","-Command",SCRIPT],
+async function defenderHistory({platform=process.platform,runFile=run}={}){
+  if(platform!=="win32")return {available:false,platform,reason:platform==="darwin"?"Windows Defender history is unavailable on macOS. This build does not read XProtect or other macOS antivirus history.":"Windows Defender history requires Windows.",detections:[]};
+  const {stdout}=await runFile("powershell.exe",["-NoLogo","-NoProfile","-NonInteractive","-Command",SCRIPT],
     {windowsHide:true,timeout:16000,maxBuffer:524288});
   const data=JSON.parse(stdout.trim());
   return {

@@ -33,7 +33,7 @@ body.native-win .shell{min-height:calc(100vh - 44px)}
 <svg class="titlebar-logo" viewBox="0 0 60 60" aria-hidden="true"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg>
 <span class="titlebar-name">CASE CLOSED AI</span><span class="titlebar-status">INVESTIGATION DESK</span>
 </header>
-<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Review build v0.10.0 · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
+<div class="shell"><aside class="side"><div class="brand"><svg viewBox="0 0 60 60"><path d="M4 10H25L31 16H54V45H4Z" fill="#c29968"/><path d="M4 20H55V47H4Z" fill="#ad8052"/><circle cx="27" cy="33" r="13" fill="#18191d" stroke="#bb4147" stroke-width="6"/><path d="M37 43L53 58" stroke="#bb4147" stroke-width="7" stroke-linecap="round"/></svg><span>CASE<br>CLOSED <small>AI</small></span></div><div class="motto">DON'T GUESS. INVESTIGATE.</div><nav class="nav" id="nav"></nav><div class="privacy"><b>●</b> Review build v0.11.0 · AI optional</div></aside><main class="main" id="app"></main></div><div id="intro" class="intro hidden"><div class="file"></div><h2>OPENING CASE FILE</h2><p>IDENTIFY · INVESTIGATE · VERIFY</p><button class="skip" id="skip">Skip intro</button></div>
 <script src="src/offline-investigator.js"></script>
 <script src="src/problem-analysis.js"></script>
 <script src="src/hardware-investigation.js"></script>
@@ -114,7 +114,7 @@ function render(){renderNav();if(route==="tour"){route="home";render();showTutor
 else if(route==="new"){navigate("smart");return;}
 else if(route==="investigate"){if(!active){navigate("cases");return}const sc=scenarios[active.category];const board='<div class="board"><svg class="thread" viewBox="0 0 500 300" preserveAspectRatio="none"><line x1="110" y1="86" x2="364" y2="90"/><line x1="125" y1="86" x2="350" y2="236"/></svg><div class="pins"><div class="note"><span class="pin"></span><b>CASE REPORT</b><small>'+html(active.report.slice(0,100))+'</small></div>'+findings.map((f,i)=>'<div class="note" style="animation-delay:'+i*.15+'s"><span class="pin"></span><b>CLUE 0'+(i+1)+'</b><small>'+html(f)+'</small></div>').join('')+'</div></div>';app.innerHTML='<div class="topline"><span class="micro">ACTIVE INVESTIGATION / #'+String(active.id).slice(-5)+'</span><span class="status">'+active.status+'</span></div><h1>'+html(active.category)+' investigation</h1><p>'+html(active.report)+'</p><div class="layout2"><div><h3 class="section-head">EVIDENCE BOARD</h3>'+board+'</div><section><h3 class="section-head">DETECTIVE\'S NOTEBOOK</h3><div class="panel" id="notebook"></div></section></div><div class="footer">Visual clues are user-reported evidence, not verified system measurements.</div>';const nb=document.querySelector("#notebook");if(stage==="question"){const q=sc.q[questionIndex];nb.innerHTML='<span class="tag">QUESTION '+(questionIndex+1)+' / '+sc.q.length+'</span><h2>'+html(q.text)+'</h2><p class="small">Pick the best answer to narrow the investigation.</p>'+q.options.map((o,i)=>'<button class="choice" data-answer="'+i+'">'+html(o)+'</button>').join('');nb.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{findings.push(q.text+" — "+q.options[Number(b.dataset.answer)]);active.findings=[...findings];save();questionIndex++;if(questionIndex>=sc.q.length)stage="solution";render()})}else if(stage==="solution"){nb.innerHTML='<span class="tag">ACTION PLAN / GUIDED DEMO</span><h2>Recommended checks</h2><p class="small">These are general, low-risk suggestions—not a confirmed diagnosis or automated repair.</p><ol class="steps">'+sc.steps.map(s=>'<li>'+html(s)+'</li>').join('')+'</ol><button class="btn" id="works">The issue is fixed</button><button class="choice" id="notyet">Still happening</button>';document.querySelector("#works").onclick=()=>{active.status="Resolved by user";save();stage="closed";render()};document.querySelector("#notyet").onclick=()=>{active.status="Still open";save();stage="open";render()}}else if(stage==="closed"){nb.innerHTML='<div class="closed-stamp">CASE CLOSED</div><h2>User confirmed resolution</h2><p>This case was closed by your confirmation; no independent re-test was performed.</p><button class="btn secondary" id="archive">View casebook</button>';document.querySelector("#archive").onclick=()=>navigate("cases")}else{nb.innerHTML='<span class="status">STILL OPEN</span><h2>Investigation continues</h2><p>Document the result, try a trusted support resource, or contact a qualified technician if the problem persists.</p><button class="btn secondary" id="archive">View casebook</button>';document.querySelector("#archive").onclick=()=>navigate("cases")}}
 else if(route==="cases"){renderCasebook();}
-else if(route==="about"){app.innerHTML='<span class="micro">CASE CLOSED AI / ABOUT</span><h1>Find the cause. Fix the problem. Prove the result.</h1><div class="panel"><h2>What this review build does</h2><p>Provides animated desktop-style presentation, a guided rule-based investigation for six issue categories, a pinned evidence board, suggested troubleshooting checks, and a local casebook.</p><h2>What it does not do yet</h2><p>The installed Windows app offers read-only health checks and optional local or hosted AI. It does not independently detect malware, automatically repair software, or independently verify that a fix worked. Desktop device diagnostics gather read-only system observations; user-reported clues remain distinct.</p><h2>Privacy</h2><p>Case notes are stored in this browser’s local storage without encryption. Do not enter passwords, secrets, or sensitive information.</p></div>'}}
+else if(route==="about"){app.innerHTML='<span class="micro">CASE CLOSED AI / ABOUT</span><h1>Find the cause. Fix the problem. Prove the result.</h1><div class="panel"><h2>What this review build does</h2><p>Provides animated desktop-style presentation, guided investigations for common device issues, a pinned evidence board, suggested troubleshooting checks, and a local casebook.</p><h2>What it does not do yet</h2><p>The installed desktop app offers platform-appropriate read-only health checks and optional local or hosted AI. It does not independently detect malware, automatically repair software, or independently verify that a fix worked. Desktop device diagnostics gather read-only system observations; user-reported clues remain distinct.</p><h2>Privacy</h2><p>Case notes are stored in this browser’s local storage without encryption. Do not enter passwords, secrets, or sensitive information.</p></div>'}}
 
 let deviceScan=null;
 let scanBusy=false;
@@ -123,6 +123,21 @@ let internetRequested=false;
 let scanError="";
 let defenderMessage="";
 const nativeBridge=window.caseClosedDevice;
+let deviceCapabilities=null;
+function isMacDesktop(){return !!nativeBridge&&deviceCapabilities?.platform==="darwin";}
+function isWindowsDesktop(){return !!nativeBridge&&deviceCapabilities?.platform==="win32";}
+function backgroundLocation(){return isMacDesktop()?"menu bar":isWindowsDesktop()?"system tray":"background";}
+function canRequestDefender(){return isWindowsDesktop()&&deviceCapabilities?.defenderQuickScan===true;}
+function canReadDefenderHistory(){return isWindowsDesktop()&&deviceCapabilities?.defenderHistory===true;}
+function scanDescription(){
+ if(isWindowsDesktop()&&deviceCapabilities?.windowsSecurity===true)return "Checks memory, CPU, drive space, Windows Firewall and Microsoft Defender status. No files or settings will be changed.";
+ if(isMacDesktop())return "Checks available memory, CPU activity and storage on this Mac. Read each observation's source and limits. These checks do not scan for malware or verify macOS security protections.";
+ return "Checks the read-only system information available through the desktop app. Available measurements and limitations are labeled by source; no settings are changed.";
+}
+function fileSignatureDescription(file){
+ if(deviceCapabilities?.publisherSignature===true)return "Publisher signature: "+(file.signature?.status||"Unavailable")+(file.signature?.signer?" · "+file.signature.signer:"");
+ return isMacDesktop()?"This file inspection does not check macOS code signing or malware.":"Publisher-signature verification is unavailable on this platform.";
+}
 function evidenceStatus(value){return value==="attention"?"Review needed":value==="ok"?"No issue observed":"Unknown";}
 function renderScan(){
   const native=!!nativeBridge;
@@ -134,13 +149,14 @@ function renderScan(){
     '<div class="note" style="animation-delay:'+i*.09+'s"><span class="pin"></span><b>'+html(c.title)+'</b><small>'+html(c.summary)+'</small></div>').join('')+'</div></div>':
     '<div class="board" style="min-height:190px;display:grid;place-items:center;text-align:center"><div><h2>Evidence board is clear.</h2><p style="color:#ead9be">Run a scan to pin real system observations here.</p></div></div>';
   app.innerHTML='<span class="micro">DEVICE INVESTIGATION / LOCAL SYSTEM CHECK</span><h1>Find the clues.</h1><p>Run read-only checks of this computer. Results are measured on the device and labeled by source. This is a diagnostic tool—not a guarantee of system health.</p>'+
-    (!native?'<div class="panel"><h2>Desktop app required</h2><p>This browser preview cannot access device information. Install the Windows desktop application to perform real checks. No sample results will be shown as real scans.</p></div>':
-    '<div class="panel"><div class="topline"><div><h2>Device health scan</h2><p class="small">Checks memory, CPU, drive space, Windows Firewall and Microsoft Defender status. No files or settings will be changed.</p></div><span class="status">'+(scanBusy?"Scanning":observed?attention+" items need review":"Ready")+'</span></div><label style="display:block;margin:15px 0;color:#d5cbc3;font-size:13px"><input type="checkbox" id="remotecheck" '+(internetRequested?"checked":"")+' '+(scanBusy?"disabled":"")+'> Include external DNS and HTTPS test (contacts example.com and microsoft.com)</label><div class="actions"><button class="btn" id="scan-now" '+(scanBusy?'disabled':'')+'>'+(scanBusy?'Scanning device…':'Scan this device →')+'</button>'+(deviceScan?'<button class="btn secondary" id="scan-again" '+(scanBusy?'disabled':'')+'>Recheck</button>':'')+'</div>'+
-      (scanError?'<p style="color:#e6a08b" role="alert">'+html(scanError)+'</p>':'')+'</div>')+
+    (!native?'<div class="panel"><h2>Desktop app required</h2><p>This browser preview cannot access device information. Install the desktop application for your operating system to perform real checks. No sample results will be shown as real scans.</p></div>':
+    '<div class="panel"><div class="topline"><div><h2>Device health scan</h2><p class="small">'+html(scanDescription())+'</p></div><span class="status">'+(scanBusy?"Scanning":observed?attention+" items need review":"Ready")+'</span></div><label style="display:block;margin:15px 0;color:#d5cbc3;font-size:13px"><input type="checkbox" id="remotecheck" '+(internetRequested?"checked":"")+' '+(scanBusy?"disabled":"")+'> Include external DNS and HTTPS test (contacts example.com and microsoft.com)</label><div class="actions"><button class="btn" id="scan-now" '+(scanBusy?'disabled':'')+'>'+(scanBusy?'Scanning device…':'Scan this device →')+'</button>'+(deviceScan?'<button class="btn secondary" id="scan-again" '+(scanBusy?'disabled':'')+'>Recheck</button>':'')+'</div>'+
+      (scanError?'<p style="color:#e6a08b" role="alert">'+html(scanError)+'</p>':'')+
+      (deviceScan?.limitations?.length?'<h3>Scan limits</h3><ul class="steps">'+deviceScan.limitations.map(limit=>'<li>'+html(limit)+'</li>').join('')+'</ul>':'')+'</div>')+
     '<h3 class="section-head">OBSERVED EVIDENCE '+(deviceScan?'· '+html(new Date(deviceScan.scannedAt).toLocaleString()):'')+'</h3>'+board+
     (observed?'<div class="cards" style="margin-top:18px">'+checks.map((c,i)=>
        '<div class="card"><div class="topline"><span class="tag">'+html(c.source)+'</span><span style="font-size:12px;color:'+statusColor(c.status)+'">'+evidenceStatus(c.status)+'</span></div><h3>'+html(c.title)+'</h3><p>'+html(c.summary)+'</p><p class="small" style="margin-top:9px">'+html(c.evidence||"No supporting measurement available.")+'</p><p class="small" style="margin-top:9px">'+html(c.nextStep)+'</p><button class="btn secondary" style="margin-top:12px;font-size:12px;padding:9px" data-investigate="'+i+'">Open case from finding</button></div>').join('')+'</div>':'')+
-    (native?'<section class="panel"><h2>Windows Security · Quick Scan</h2><p>This is a separate, user-approved action. It starts a Microsoft Defender Quick Scan through Windows. You must open Windows Security to review scan progress and detections. This app does not declare the device malware-free.</p><button class="btn secondary" id="defender-request" '+(defenderBusy?'disabled':'')+'>'+(defenderBusy?'Requesting scan…':'Request Defender Quick Scan')+'</button>'+(defenderMessage?'<p role="status">'+html(defenderMessage)+'</p>':'')+'</section>':'')+
+    (canRequestDefender()?'<section class="panel"><h2>Windows Security · Quick Scan</h2><p>This is a separate, user-approved action. It starts a Microsoft Defender Quick Scan through Windows. You must open Windows Security to review scan progress and detections. This app does not declare the device malware-free.</p><button class="btn secondary" id="defender-request" '+(defenderBusy?'disabled':'')+'>'+(defenderBusy?'Requesting scan…':'Request Defender Quick Scan')+'</button>'+(defenderMessage?'<p role="status">'+html(defenderMessage)+'</p>':'')+'</section>':'')+
     '<div class="footer">READ-ONLY DIAGNOSTICS · NO FILE DELETIONS · USER-APPROVED SECURITY ACTIONS · NO AUTOMATED REPAIRS</div>';
   const chk=document.querySelector("#remotecheck");
   if(chk)chk.onchange=()=>{internetRequested=chk.checked};
@@ -167,7 +183,7 @@ function renderScan(){
     };
   });
   const def=document.querySelector("#defender-request");
-  if(def)def.onclick=async()=>{
+  if(def&&canRequestDefender())def.onclick=async()=>{
     if(!confirm("Start a Microsoft Defender Quick Scan? This launches the built-in Windows antivirus scan. Review its results in Windows Security."))return;
     defenderBusy=true;defenderMessage="Requesting Defender scan…";renderScan();
     try{const result=await nativeBridge.requestDefenderQuickScan();defenderMessage=result.message||"Scan requested; review Windows Security.";}
@@ -255,7 +271,7 @@ function renderInvestigationRecord(report){
  content+=workflowStage('plan',recordField('smart-plan-notes','Your plan and the fix you applied',caseDraft.planNotes,'Example: Replace the original HDMI cable, keep the working input selected, then restart and test.')+
   '<h4>Six suggested checks</h4><p class="small">Use the checks relevant to your evidence. Mark only work actually attempted and record its observed result. Stop if the guide calls for service.</p><ol class="steps recommended-checks">'+report.steps.map((step,i)=>'<li><label><input type="checkbox" class="attempt-step" data-attempt-index="'+i+'" '+(attemptedSteps.includes(i)?'checked':'')+'> '+html(step)+'</label><div><label for="action-result-'+i+'" class="small">Observed result for check '+(i+1)+'</label><textarea class="field action-result" id="action-result-'+i+'" data-action-result="'+i+'" maxlength="1500" '+(!attemptedSteps.includes(i)?'disabled':'')+' placeholder="What changed, stayed the same, or prevented this check?">'+html(caseDraft.actionResults[i]||'')+'</textarea></div></li>').join('')+'</ol>');
  content+=workflowStage('verify','<h4>Verify the original problem</h4><p class="small">Check these only after actually testing. A checkbox records your observation; it is not an automatic hardware test.</p><div class="timeline">'+report.verification.map((task,i)=>'<label class="choice"><input type="checkbox" class="verify-step" data-verify-index="'+i+'" '+(verifiedChecks.includes(i)?'checked':'')+'> '+html(task)+'</label>').join('')+'</div>'+
-  recordField('smart-verification-notes','How did you verify the result?',caseDraft.verificationNotes,'Example: The original monitor displayed Windows after a restart and stayed connected during use.')+
+  recordField('smart-verification-notes','How did you verify the result?',caseDraft.verificationNotes,'Example: The original monitor displayed the desktop after a restart and stayed connected during use.')+
   '<p class="small"><b>Prevention:</b> '+html(report.prevention||'Record any relevant preventive measure, or explain in your notes if none applies.')+'</p>'+
   (offlineSession.evidence.length&&window.caseClosedDevice?.scan?'<div class="panel"><h4>Repeat the device health check</h4><p class="small">Compare attached OS readings with a new scan. This alone does not verify the reported symptom.</p><button class="btn secondary" id="smart-recheck" '+(repeatScanning?'disabled':'')+'>'+(repeatScanning?'Rechecking…':'Run follow-up scan')+'</button>'+(repeatScan?'<p class="small">'+html(repeatScan.summary)+'</p>':'')+'</div>':''));
  content+=workflowStage('document',recordField('smart-open-reason','If still open: why, and what should happen next?',caseDraft.openReason,'Example: Neither device shows power. Known-working outlet checked; approved adapters are unavailable. Escalate to school IT.')+
@@ -320,7 +336,7 @@ async function smartPullLocal(){
 async function smartUseLocal(answer){
   if(localBusy||liveBusy||offlineSaved)return;
   if(!window.caseClosedDevice?.localInvestigate){
-    localError="Local AI requires the installed Windows application.";
+    localError="Local AI requires the installed desktop application.";
     renderSmart();return;
   }
   if(!offlineSession){
@@ -400,12 +416,29 @@ function smartSave(outcome){
   theoryTest:ticket.theoryTest,prevention:ticket.prevention,resolved:ticket.resolved,
   theoryTestResult:ticket.theoryTestResult,planNotes:ticket.planNotes,verificationNotes:ticket.verificationNotes,openReason:ticket.openReason,
   stages:ticket.stages,possibilities:ticket.possibilities,evidence:ticket.evidence,analysisSource:ticket.analysisSource,
-  repeatScanSummary:ticket.repeatScanSummary,notes:ticket.notes,source:'Case Closed AI 0.10.0'};
+  repeatScanSummary:ticket.repeatScanSummary,notes:ticket.notes,source:'Case Closed AI 0.11.0'};
  try{
   localStorage.setItem(storeKey,JSON.stringify([item,...cases]));
   cases.unshift(item);savedCaseId=item.id;offlineSaved=true;offlineError='';
  }catch(e){offlineError='The case could not be saved. Your draft is still here; download the ticket before closing the app. '+(e.message||'Storage unavailable.');}
  renderSmart();
+}
+function renderLocalAISetup(){
+ const heading='<div class="panel" style="margin:14px 0"><h3>Local Qwen3.5 · Ollama</h3>';
+ if(!nativeBridge?.localStatus||!nativeBridge?.localInvestigate)return heading+
+  '<p class="small">Local AI requires the installed desktop app and Ollama. This browser preview provides offline guided troubleshooting without a model.</p></div>';
+ const downloadLabel=isMacDesktop()?'Get Ollama for macOS':isWindowsDesktop()?'Get Ollama for Windows':'Get Ollama';
+ return heading+'<p class="small">Your typed problem, diagnostic answers and attached scan findings stay on this computer when you use local AI. Ollama must be installed and running.</p>'+
+  '<p class="small" role="status">'+html(localState?.message||'Checking your local Ollama connection…')+'</p>'+
+  '<label class="micro" for="local-model">Select a Qwen3.5 model</label><select id="local-model" class="field">'+
+  [['qwen3.5:2b','2B · smaller (~2.7–3.1 GB download)'],['qwen3.5:4b','4B · recommended starting point (~3.3–4 GB)'],['qwen3.5:9b','9B · more demanding (~6.6–7.6 GB)']].map(([value,label])=>'<option value="'+value+'" '+(localModel===value?'selected':'')+'>'+label+'</option>').join('')+'</select>'+
+  '<p class="small">Selected model: '+html(localModel)+(localState?.installed?.includes(localModel)?' · Installed':' · Not installed')+'</p><div class="actions">'+
+  (!localState?.running?(typeof nativeBridge.openOllamaDownload==='function'?'<button class="btn secondary" id="local-install-ollama">'+downloadLabel+'</button>':'<p class="small">Install Ollama for your operating system, then check the connection.</p>'):
+   !localState?.installed?.includes(localModel)?'<button class="btn secondary" id="local-download" '+(localPullBusy?'disabled':'')+'>'+(localPullBusy?'Downloading model…':'Download '+html(localModel))+'</button>':
+   '<button class="btn" id="smart-local-begin" '+(localBusy?'disabled':'')+'>'+(localBusy?'Investigating locally…':'Investigate with Qwen3.5 →')+'</button>')+
+  '<button class="btn secondary" id="local-refresh">Check connection</button></div>'+
+  (localProgress?'<p class="small" id="local-progress" role="status">'+html(localProgress)+'</p>':'')+
+  '<p class="small">Local AI uses CPU/GPU and RAM. It does not run automatically in the background or make repairs.</p></div>';
 }
 function renderSmart(){
   const offline=window.CaseClosedOffline;
@@ -414,16 +447,17 @@ function renderSmart(){
     return;
   }
   let screen='<span class="micro">CASE CLOSED AI / OPEN AN INVESTIGATION</span><h1>What is going wrong?</h1>'+
-    '<p>Describe a computer problem, gather evidence, and record what happened. Guided checks work offline; AI explanations are optional.</p>'+workflowOverview();
+    '<p>Describe a computer problem, gather evidence, and record what happened. Guided checks work offline; AI explanations are optional.</p>'+
+    (isMacDesktop()?'<p class="small platform-guidance">You can document this Mac or another computer. Hardware guides cover serviceable PC parts. On a Mac, follow the model’s service instructions; do not open or reseat integrated memory or storage.</p>':'')+workflowOverview();
   if(offlineStage==="intake"||!offlineSession){
     screen+='<section class="panel"><h2>1. Identify the problem</h2><label for="smart-report"><b>Tell the investigator what is happening</b></label>'+
       '<textarea id="smart-report" class="field" maxlength="1400" placeholder="Example: My Wi-Fi disconnects every 10 minutes, but my phone is fine."></textarea>'+
       '<p class="small">Include when it started, what is affected, and any exact error text. Do not enter passwords or personal secrets.</p>'+
       '<section class="panel" style="margin:13px 0"><div class="topline"><div><span class="tag">OPTIONAL · VERIFIED DEVICE CLUES</span><h3>Attach real device evidence</h3></div></div>'+
-      '<p class="small">Run a read-only check of CPU, memory, storage and available Windows Security settings. No files are changed. Scanning is not a malware verdict.</p>'+
+      '<p class="small">'+html(scanDescription())+' Scanning is not a malware verdict.</p>'+
       (window.caseClosedDevice?.scan?
         '<button class="btn secondary" id="smart-evidence-scan" '+(caseScanBusy?'disabled':'')+'>'+(caseScanBusy?'Gathering local evidence…':'Scan and attach findings')+'</button>':
-        '<p class="small">Device measurements require the installed Windows app.</p>')+
+        '<p class="small">Device measurements require the installed desktop app.</p>')+
       (caseScanAt?'<p class="small">Last check: '+html(new Date(caseScanAt).toLocaleString())+'</p>':'')+
       (smartEvidence.length?'<div class="cards" style="margin-top:13px">'+smartEvidence.map(x=>
         '<article class="card"><div class="topline"><span class="tag">'+html(x.source||"OS")+'</span><span class="status">'+html(evidenceStatus(x.status))+'</span></div><b>'+html(x.title)+'</b><p>'+html(x.summary||"")+'</p><p class="small">'+html(x.evidence||"Measured on this device")+'</p></article>').join('')+'</div>':'')+
@@ -431,23 +465,7 @@ function renderSmart(){
       '</section>'+
       '<div class="actions"><button class="btn" id="smart-begin">Analyze my computer problem →</button></div>'+
       '<p class="small">Get immediate, issue-specific troubleshooting and safety checks. This always works without a model, account, or API key. Use Qwen3.5 below for a deeper follow-up.</p>'+
-      '<div class="panel" style="margin:14px 0"><h3>Local Qwen3.5 · Ollama</h3>'+
-      '<p class="small">Your typed problem and attached scan findings stay on this computer when you use local AI. Ollama must be installed and running.</p>'+
-      '<p class="small" role="status">'+offlineEscape(localState?.message||"Checking your local Ollama connection…")+'</p>'+
-      '<label class="micro" for="local-model">Select a Qwen3.5 model</label>'+
-      '<select id="local-model" class="field">'+
-        [["qwen3.5:2b","2B · smaller (~2.7–3.1 GB download)"],["qwen3.5:4b","4B · recommended starting point (~3.3–4 GB)"],["qwen3.5:9b","9B · more demanding (~6.6–7.6 GB)"]].map(x=>'<option value="'+x[0]+'" '+(localModel===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+
-      '</select>'+
-      '<p class="small">Selected model: '+offlineEscape(localModel)+(localState?.installed?.includes(localModel)?" · Installed":" · Not installed")+'</p>'+
-      '<div class="actions">'+
-        (!localState?.running?'<button class="btn secondary" id="local-install-ollama">Get Ollama for Windows</button>':
-          !localState?.installed?.includes(localModel)?
-          '<button class="btn secondary" id="local-download" '+(localPullBusy?'disabled':'')+'>'+(localPullBusy?'Downloading model…':'Download '+offlineEscape(localModel))+'</button>':
-          '<button class="btn" id="smart-local-begin" '+(localBusy?'disabled':'')+'>'+(localBusy?'Investigating locally…':'Investigate with Qwen3.5 →')+'</button>')+
-        '<button class="btn secondary" id="local-refresh">Check connection</button>'+
-      '</div>'+
-      (localProgress?'<p class="small" id="local-progress" role="status">'+offlineEscape(localProgress)+'</p>':'')+
-      '<p class="small">Local AI uses CPU/GPU and RAM. It does not run automatically in the background or make repairs.</p></div>'+
+      renderLocalAISetup()+
       '<div class="panel" style="margin:14px 0"><h3>Other ways to investigate</h3>'+
       '<p class="small">'+(liveState?.available?'Live AI is connected and can understand descriptions outside the predefined guides.':'Offline guided checks are ready. '+offlineEscape(liveState?.message||'Checking whether online AI is available…'))+'</p>'+
       (liveState?.available?'<label class="choice"><input id="cloud-consent" type="checkbox"> I agree to send my problem description, diagnostic answers and explicitly attached observations to Case Closed AI’s online service. Do not include passwords or secrets.</label><button class="btn" id="smart-cloud-begin">Ask live AI →</button>':'')+
@@ -497,7 +515,7 @@ function renderSmart(){
   if(liveError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(liveError)+'</p>';
   if(localError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(localError)+'</p>';
   if(scopeError)screen+='<p role="alert" style="color:#e6a08b">'+offlineEscape(scopeError)+'</p>';
-  screen+='<div class="footer"><span class="build-version">CASE CLOSED AI v0.10.0</span> · OFFLINE GUIDES · OPTIONAL AI · USER-REPORTED VERIFICATION</div>';
+  screen+='<div class="footer"><span class="build-version">CASE CLOSED AI v0.11.0</span> · OFFLINE GUIDES · OPTIONAL AI · USER-REPORTED VERIFICATION</div>';
   app.innerHTML=screen;
   const input=document.getElementById("smart-report");
   if(input)input.value=smartReport;
@@ -544,7 +562,7 @@ function renderSmart(){
     caseScanBusy=true;caseScanError="";renderSmart();
     try{
       const result=await window.caseClosedDevice.scan({internet:false});
-      if(!result||!Array.isArray(result.checks))throw Error("The Windows health check returned no valid measurements.");
+      if(!result||!Array.isArray(result.checks))throw Error("The device health check returned no valid measurements.");
       deviceScan=result;caseScanAt=result.scannedAt||new Date().toISOString();
       smartEvidence=result.checks.filter(x=>x&&typeof x.title==="string"&&typeof x.source==="string").slice(0,8);
       if(!smartEvidence.length)caseScanError="No supported measurements were available. You can still type your issue.";
@@ -646,7 +664,7 @@ let alertState=null,alertError="",alertLoading=false,inspectedFile=null,fileMess
 let companionNotice="";
 async function companionGo(action){
   if(!window.caseClosedDevice?.companionAction){
-    companionNotice="Open the installed Windows app for bundled Shield files and website preview. On the web demo, visit the GitHub repository to download the application.";
+    companionNotice="Open the installed desktop app for bundled Shield files and website preview. On the web demo, visit the GitHub repository to download the application.";
     renderCompanion();return;
   }
   try{
@@ -660,7 +678,7 @@ let shieldPollTimer=null;
 async function refreshShieldSetup(){
   if(!window.caseClosedDevice?.shieldSetupStatus){
     shieldWizard={available:false,browsers:[],paired:[],storeListings:{chrome:null,edge:null}};
-    shieldWizardError="Install Case Closed AI for Windows to detect browsers and verify Shield.";
+    shieldWizardError="Install Case Closed AI for your operating system to detect browsers and verify Shield.";
     if(route==="companion")renderCompanion();return;
   }
   try{
@@ -713,12 +731,12 @@ function renderCompanion(){
     '<section class="panel"><span class="tag">STEP 2 / INSTALL SHIELD</span><h2>'+(storeUrl?'Get Shield in '+selectedLabel:'Developer-preview installation')+'</h2>'+
     (storeUrl?'<p>An official listing is configured for '+selectedLabel+'. Your browser must still approve the extension.</p>'+
       '<button class="btn" id="shield-store">Open official '+selectedLabel+' listing</button>':
-      '<p>Case Closed Shield is not published in the '+selectedLabel+' extension store yet. The unpacked developer build is included with this Windows installer.</p>'+
+      '<p>Case Closed Shield is not published in the '+selectedLabel+' extension store yet. The unpacked developer build is included with this desktop app.</p>'+
       '<ol class="steps"><li>Open the included Shield extension folder.</li><li>Open '+selectedLabel+' extension management from the button below, or type <code>'+(shieldSelectedBrowser==="edge"?'edge://extensions':'chrome://extensions')+'</code> in your address bar.</li>'+
       '<li>Turn on Developer mode and choose <b>Load unpacked</b>.</li><li>Select the folder containing <code>manifest.json</code>; approve the browser permissions.</li><li>Pin the Case Closed Shield icon in your browser toolbar.</li></ol>'+
       '<div class="actions"><button class="btn" id="shield-folder">Open Shield folder</button>'+
       '<button class="btn secondary" id="shield-manager" '+(!detected?'disabled':'')+'>Open '+selectedLabel+' extensions page</button></div>')+
-    '<p class="small">The browser extension cannot be force-installed on a personal computer. Do not disable Safe Browsing or Windows Defender.</p></section>'+
+    '<p class="small">The browser extension cannot be force-installed on a personal computer. Do not disable Safe Browsing or your operating system’s security protection.</p></section>'+
     '<section class="panel"><div class="topline"><div><span class="tag">STEP 3 / CONNECT</span><h2>Verify the desktop connection</h2></div><span class="status">'+html(currentLabel)+'</span></div>'+
     '<p>Open Shield from the browser toolbar. Generate a pairing code here, then enter it in Shield under <b>Connect to Case Closed AI</b>. A code expires after five minutes.</p>'+
     (shieldPair?'<div class="card"><span class="tag">YOUR PAIRING CODE</span><h2 style="letter-spacing:.2em;font-family:Consolas,monospace">'+html(shieldPair.code)+'</h2><p class="small">Expires: '+html(new Date(shieldPair.expiresAt).toLocaleTimeString())+'</p></div>':'')+
@@ -743,6 +761,12 @@ function renderCompanion(){
 
 function renderUpdates(){
   const entries=[
+    {version:"0.11.0",date:"December 10, 2026",items:[
+      "Added a macOS review build with platform-aware device checks, file controls and setup guidance.",
+      "Refined the installer artwork, app icon and startup presentation for a clearer, consistent identity.",
+      "Windows-only Defender and publisher-signature actions are hidden on macOS; the Mac app states the limits of its observations.",
+      "Kept the guided investigations, complete case records and optional AI context available across desktop platforms."
+    ]},
     {version:"0.10.0",date:"December 10, 2026",items:[
       "Expanded everyday hardware descriptions and answer-dependent display, storage, RAM and power checks.",
       "Added six ordered troubleshooting stages, observed action results, theory-test notes and explicit verification or open-case reasons.",
@@ -802,19 +826,20 @@ function renderUpdates(){
     ]}
   ];
   app.innerHTML='<span class="micro">CASE CLOSED AI / RELEASE NOTES</span><h1>Update log.</h1>'+
-    '<p>Every investigation tool needs a clear record of what changed. This log covers features added to Case Closed AI. It is not a live Windows Update history.</p>'+
+    '<p>Every investigation tool needs a clear record of what changed. This log covers features added to Case Closed AI. It is not a live operating-system update history.</p>'+
     entries.map((x,i)=>'<section class="panel"><div class="topline"><h2>Version '+html(x.version)+(i===0?' · Current':'')+'</h2><span class="tag">'+html(x.date)+'</span></div><ul class="steps">'+x.items.map(y=>'<li>'+html(y)+'</li>').join('')+'</ul></section>').join('');
 }
 function renderAlerts(){
   const native=!!window.caseClosedDevice,settings=alertState;
   app.innerHTML='<span class="micro">CASE CLOSED AI / DEVICE WATCH</span><h1>Device alerts.</h1>'+
-    '<p>Know what needs attention and why. Findings come from Windows or local measurements, not filename guesses. Closing the main window leaves the app in the tray while monitoring is enabled; choosing Quit stops it.</p>'+
-    (!native?'<div class="panel"><h2>Windows app required</h2><p>The browser demo cannot monitor your device or remove files.</p></div>':
+    '<p>Review source-labeled local observations and file information. '+(native?'With background monitoring enabled, closing the main window leaves the app in the '+html(backgroundLocation())+'. Choosing Quit stops it.':'Device monitoring and file actions require the installed desktop app.')+'</p>'+
+    (!native?'<div class="panel"><h2>Desktop app required</h2><p>The browser demo cannot monitor your device or remove files.</p></div>':
     '<section class="panel"><div class="topline"><h2>Background monitoring</h2><span class="status '+(settings?.background?'done':'')+'">'+(settings?.background?'Enabled':'Off')+'</span></div>'+
       '<p class="small">Local checks run about every 15 minutes. External network tests are not used in the background. Only new findings trigger alerts. Disable alerts or monitoring whenever you want.</p>'+
-      '<label class="choice"><input type="checkbox" id="alert-toggle-monitor" '+(settings?.background?'checked':'')+'> Keep checking when the main window is closed to the system tray</label>'+
+      '<label class="choice"><input type="checkbox" id="alert-toggle-monitor" '+(settings?.background?'checked':'')+'> Keep checking when the main window is closed to the '+html(backgroundLocation())+'</label>'+
       '<label class="choice"><input type="checkbox" id="alert-toggle-notifications" '+(settings?.notifications?'checked':'')+'> Display desktop notifications and the walking file character</label>'+
-      '<label class="choice"><input type="checkbox" id="alert-toggle-startup" '+(settings?.autoStart?'checked':'')+' '+(!settings?.startupSupported?'disabled':'')+'> Start in the tray when signing in to Windows</label>'+
+      '<label class="choice"><input type="checkbox" id="alert-toggle-startup" '+(settings?.autoStart?'checked':'')+' '+(!settings?.startupSupported?'disabled':'')+'> '+(isMacDesktop()?'Start at login':isWindowsDesktop()?'Start in the tray when signing in to Windows':'Start when signing in')+'</label>'+
+      (!settings?.startupSupported&&(settings?.startupReason||deviceCapabilities?.startupReason)?'<p class="small" id="startup-reason">'+html(settings?.startupReason||deviceCapabilities?.startupReason)+'</p>':'')+
       '<div class="actions"><button class="btn secondary" id="alert-save" '+(alertLoading?'disabled':'')+'>Save settings</button><button class="btn" id="alert-refresh" '+(alertLoading?'disabled':'')+'>Check now</button></div>'+
       '<p class="small">Last local check: '+(settings?.monitor?.checkedAt?html(new Date(settings.monitor.checkedAt).toLocaleString()):'Not completed yet')+'</p></section>')+
     (alertError?'<div role="alert" class="panel" style="color:#e4a09c">'+html(alertError)+'</div>':'')+
@@ -823,30 +848,30 @@ function renderAlerts(){
        '<div class="cards">'+settings.monitor.issues.map(x=>'<div class="card"><div class="tag">'+html(x.source)+'</div><h3>'+html(x.title)+'</h3><p>'+html(x.summary)+'</p><p class="small">'+html(x.detail||'')+'</p><p class="small">Severity: review needed, not proof of malicious activity.</p></div>').join('')+'</div>':
        '<p>No current findings recorded by the background checker. This does not guarantee a clean or problem-free computer.</p>')+
     '</section>'+
-    '<section class="panel"><h2>Microsoft Defender detection history</h2><p>Windows Security is the trusted source of malware detections. A history item may already have been remediated; do not assume it is an active infection.</p>'+
+    (canReadDefenderHistory()?'<section class="panel"><h2>Microsoft Defender detection history</h2><p>Windows Security is the trusted source of malware detections. A history item may already have been remediated; do not assume it is an active infection.</p>'+
       (settings?.monitor?.history?.available?
         (settings.monitor.history.detections.length?
          '<div class="cards">'+settings.monitor.history.detections.slice(0,12).map(x=>
            '<div class="card"><div class="tag">DEFENDER DETECTION · '+html(x.detectedAt?.slice(0,10)||'date unavailable')+'</div><h3>Threat ID: '+html(x.threatId)+'</h3><p>Defender remediation action: '+(x.actionSuccess?'reported successful':'not confirmed successful')+'</p><p class="small">'+x.resources.map(z=>html(z)).join(' · ')+'</p></div>').join('')+'</div>':
         '<p>No entries returned by Defender detection history.</p>'):
        '<p>History not available yet, or another antivirus provider manages this computer.</p>')+
-    '</section>'+
+    '</section>':isMacDesktop()?'<section class="panel"><h2>macOS security limits</h2><p>This app does not run a malware scanner or read macOS malware-detection history. Device measurements and file details do not establish that a Mac is malware-free.</p></section>':'')+
     (native?'<section class="panel"><h2>Inspect a suspicious file</h2><p>Choose a specific file to see its name, type, size, SHA-256 hash and why it merits review. An executable filename alone is not proof of malware.</p>'+
       '<button class="btn secondary" id="file-inspect">Choose a file to inspect</button>'+
       (inspectedFile?'<div class="card" style="margin-top:18px"><div class="tag">LOCAL FILE · USER SELECTED</div><h3>'+html(inspectedFile.name)+'</h3>'+
         '<p class="small">'+html(inspectedFile.path)+'</p>'+
         '<p class="small">SHA-256: '+html(inspectedFile.sha256||'Not hashed (over size limit)')+'</p>'+
-        '<p class="small">Publisher signature: '+html(inspectedFile.signature?.status||'Unavailable')+(inspectedFile.signature?.signer?' · '+html(inspectedFile.signature.signer):'')+'</p>'+
+        '<p class="small">'+html(fileSignatureDescription(inspectedFile))+'</p>'+
         '<p><b>Why it was flagged for review:</b></p><ul class="steps">'+inspectedFile.reasons.map(x=>'<li>'+html(x)+'</li>').join('')+'</ul>'+
         '<p class="small">Classification: '+html(inspectedFile.classification)+'</p>'+
-        '<div class="actions"><button class="btn secondary" id="file-hold" '+(!inspectedFile.canRecycle?'disabled':'')+'>Hold in review vault</button><button class="btn" id="file-recycle" '+(!inspectedFile.canRecycle?'disabled':'')+'>Move to Recycle Bin</button></div>'+
+        '<div class="actions"><button class="btn secondary" id="file-hold" '+(!inspectedFile.canRecycle?'disabled':'')+'>Hold in review vault</button><button class="btn" id="file-recycle" '+(!inspectedFile.canRecycle?'disabled':'')+'>Move to '+(isMacDesktop()?'Trash':'Recycle Bin')+'</button></div>'+
         '<p class="small">This is a reversible user action, not permanent deletion or an automatic malware decision. Protected system locations cannot be removed here.</p></div>':'')+
       (fileMessage?'<p role="status">'+html(fileMessage)+'</p>':'')+
       '</section>':'')+
     (native?'<section class="panel"><h2>Review vault · Restore held files</h2><p>Files you explicitly put on hold from Downloads, Desktop or Documents appear here. This is not a certified malware quarantine. Restore only if you trust the file.</p>'+
       (heldFiles?.length?heldFiles.map(x=>'<div class="card"><div class="topline"><span class="tag">HELD FILE · USER REQUESTED</span><button class="btn secondary" data-restore-id="'+html(x.id)+'">Restore (confirm)</button></div><h3>'+html(x.name)+'</h3><p class="small">'+html(x.originalPath)+'</p><p class="small">Held: '+html(x.heldAt||'Unknown')+' · SHA-256: '+html(x.sha256||'Unavailable')+'</p></div>').join(''):'<p class="small">No files are being held in the review vault.</p>')+
       '</section>':'')+
-    '<div class="footer">NO AUTO-DELETION · USER APPROVAL REQUIRED · PROTECTED FILES BLOCKED · QUIT FROM TRAY TO STOP THE APP</div>';
+    '<div class="footer">NO AUTO-DELETION · USER APPROVAL REQUIRED · '+(native?'QUIT TO STOP BACKGROUND CHECKS':'BROWSER PREVIEW · NO NATIVE FILE ACCESS')+'</div>';
   if(!native)return;
   if(!settings&&!alertLoading){alertLoading=true;window.caseClosedDevice.monitorStatus().then(data=>{alertState=data;alertError='';}).catch(e=>{alertError=e.message||'Could not load alert status.';}).finally(()=>{alertLoading=false;renderAlerts();});return;}
   if(heldFiles===null&&!heldBusy&&typeof window.caseClosedDevice.listHeldFiles==="function"){
@@ -916,19 +941,22 @@ if(window.caseClosedDevice?.onShowPage){
 // Keep the title-bar overlay limited to the Windows desktop build, not the web preview.
 if(window.caseClosedDevice?.capabilities){
   window.caseClosedDevice.capabilities().then(info=>{
-    if(info?.native===true && info?.platform==="win32")document.body.classList.add("native-win");
+    deviceCapabilities=info?.native===true?info:null;
+    document.body.classList.toggle("native-win",isWindowsDesktop());
+    document.body.classList.toggle("native-mac",isMacDesktop());
+    render();
   }).catch(()=>{});
 }
 
 const TOUR_KEY="caseClosedFirstRunTour_v2";
 const TOUR=[
- {heading:"Meet your device detective.",body:"Welcome to Case Closed AI. This is your investigation desk: you describe the problem, we help you gather evidence and work toward a fix. It does not replace Microsoft Defender."},
+ {heading:"Meet your device detective.",body:"Welcome to Case Closed AI. This is your investigation desk: you describe the problem, we help you gather evidence and work toward a fix. It does not replace your operating system’s security protection."},
  {heading:"Tell us what is actually wrong.",body:"Choose Open a case and type freely, just like sending a message. The suggested problems are only shortcuts. You will get safe troubleshooting steps and follow-up questions tied to your description."},
- {heading:"Local Qwen3.5 or offline troubleshooting.",body:"Install Ollama, choose Qwen3.5 4B as a starting model, and use the Download model button. Your problem can be analyzed on this computer without a customer API key. Offline guided checks work without any model. Hosted AI is optional and requires separate consent."},
- {heading:"Scan with evidence, not guesses.",body:"Device Scan checks available memory, CPU activity, storage, firewall and Windows Security status. Real OS observations are labeled separately from assumptions. You can scan directly inside a case before asking Qwen3.5, and offline troubleshooting still works without a model."},
- {heading:"Review warnings and file actions.",body:"Alerts & files contains monitored findings, optional background alerts and a user-controlled review vault. Case Closed AI will not silently delete files or disable your antivirus. Closing the window can leave monitoring active in the system tray."},
+ {heading:"Local Qwen3.5 or offline troubleshooting.",body:"Install Ollama, choose Qwen3.5 4B as a starting model, and use the Download model button. In the installed desktop app, your problem can be analyzed on this computer without a customer API key. Offline guided checks work without any model. Hosted AI is optional and requires separate consent."},
+ {heading:"Scan with evidence, not guesses.",body:()=>nativeBridge?scanDescription()+" Real OS observations are labeled separately from assumptions. You can attach findings to a case, and offline troubleshooting still works without a model.":"The installed desktop app can gather read-only device measurements. This browser preview cannot scan your computer. Guided troubleshooting and case notes still work here."},
+ {heading:"Review warnings and file actions.",body:()=>"In the desktop app, Alerts & files contains local findings, optional background alerts and a user-controlled review vault. No files are deleted silently. With monitoring enabled, closing the window can leave the app in the "+backgroundLocation()+"; choose Quit to stop it."},
  {heading:"Set up browser protection.",body:"Use Shield & website in the left sidebar. The assistant detects Chrome and Edge, opens the installation steps, and gives you a one-time pairing code. After browser approval, verify that Shield is connected. The public store option will appear after Shield is published."},
- {heading:"Verify the fix, then close the case.",body:"Follow the instructions carefully and test the original problem again. Use the verification checklist before calling an issue resolved. You can open this tour again from How it works in the sidebar."}
+ {heading:"Verify the fix, then close the case.",body:"Follow the instructions carefully and test the original problem again. Record what you tried, its result and the observed retest before calling an issue resolved. You can open this tour again from How it works in the sidebar."}
 ];
 function closeTutorial(startCase){
  const modal=document.getElementById("tour-overlay");
@@ -942,7 +970,7 @@ function showTutorial(step=0){
  const overlay=document.createElement("div");overlay.className="tour-overlay";overlay.id="tour-overlay";
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Getting started with Case Closed AI");
  overlay.innerHTML='<section class="tour-card"><div class="tour-top"><span class="tour-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 13h21l8 8h21v36H7z" fill="#caa071"/><path d="M7 25h50v32H7z" fill="#b78b5c"/><circle cx="30" cy="36" r="13" fill="#1d1d24" stroke="#b8444b" stroke-width="6"/><path d="M40 46l15 14" stroke="#b8444b" stroke-width="7" stroke-linecap="round"/></svg></span><div><div class="tour-step">CASE CLOSED AI · FIRST-RUN TUTORIAL · '+(step+1)+' / '+n+'</div><h2>'+item.heading+'</h2></div></div>'+
-   '<p>'+item.body+'</p><div class="tour-dots">'+TOUR.map((_,i)=>'<span class="tour-dot '+(i===step?'active':'')+'"></span>').join('')+'</div>'+
+   '<p>'+html(typeof item.body==='function'?item.body():item.body)+'</p><div class="tour-dots">'+TOUR.map((_,i)=>'<span class="tour-dot '+(i===step?'active':'')+'"></span>').join('')+'</div>'+
    '<div class="tour-actions"><button class="btn secondary" id="tour-skip">Skip tour</button><div class="actions">'+(step?'<button class="btn secondary" id="tour-back">Back</button>':'')+
    '<button class="btn" id="tour-next">'+(step===n-1?'Start my first case →':'Next →')+'</button></div></div>'+
    (item.heading==="Set up browser protection."?'<div style="margin-top:12px"><button class="btn secondary" id="tour-open-shield">Set up Shield now</button></div>':'')+'</section>';

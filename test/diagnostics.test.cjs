@@ -3,8 +3,8 @@ const assert=require("node:assert/strict");
 const test=require("node:test");
 const {memoryCheck,cpuCheck,diskChecks,defenderCheck,firewallCheck,networkCheck}=require("../desktop/diagnostics.cjs");
 test("memory check flags low free memory",()=>{
-  assert.equal(memoryCheck(1,100).status,"attention");
-  assert.equal(memoryCheck(80,100).status,"ok");
+  assert.equal(memoryCheck(1,100,"win32").status,"attention");
+  assert.equal(memoryCheck(80,100,"win32").status,"ok");
 });
 test("CPU check reports high utilization as attention",()=>{
   assert.equal(cpuCheck(94).status,"attention");
@@ -27,4 +27,14 @@ test("remote connectivity check not performed is explicitly unknown",()=>{
   assert.equal(networkCheck(null).status,"unknown");
   assert.equal(networkCheck({dns:false,https:true}).status,"attention");
   assert.equal(networkCheck({dns:true,https:true}).status,"ok");
+});
+
+
+test("Mac free-memory snapshot does not claim memory pressure from free bytes alone",()=>{
+ const result=memoryCheck(1,100,"darwin");
+ assert.equal(result.status,"unknown");
+ assert.match(result.summary,/memory pressure was not measured/);
+ assert.match(result.nextStep,/Activity Monitor/);
+ assert.match(cpuCheck(94,"darwin").nextStep,/Activity Monitor/);
+ assert.match(cpuCheck(94,"win32").nextStep,/Task Manager/);
 });

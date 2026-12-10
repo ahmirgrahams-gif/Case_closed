@@ -5,6 +5,7 @@ const {createReadStream,constants}=require("node:fs");
 const path=require("node:path");
 const crypto=require("node:crypto");
 const {eligible,validId,MAX_QUARANTINE_BYTES}=require("./quarantine-policy.cjs");
+const {sameLocalPath}=require("./platform-native.cjs");
 const vaultPath=()=>path.join(app.getPath("userData"),"review-vault");
 const sourceFile=id=>path.join(vaultPath(),id+".held");
 const metaFile=id=>path.join(vaultPath(),id+".json");
@@ -21,7 +22,7 @@ async function inspectFile(file){
  const status=await fs.lstat(file);
  if(!status.isFile()||status.isSymbolicLink()||status.nlink>1)throw Error("Only ordinary, non-linked files can enter the review vault.");
  if(status.size>MAX_QUARANTINE_BYTES)throw Error("Review vault limit is 128 MiB per file.");
- if(canonical.toLowerCase()!==path.resolve(file).toLowerCase())throw Error("Linked or redirected file paths are not supported.");
+ if(!sameLocalPath(canonical,file))throw Error("Linked or redirected file paths are not supported.");
  return {path:canonical,size:status.size,mtimeMs:status.mtimeMs,sha256:await digest(canonical)};
 }
 async function quarantine(win,selection){
@@ -68,7 +69,7 @@ async function restore(win,id){
  const policy=eligible(item.originalPath);
  if(!policy.ok)throw Error(policy.reason);
  const parent=path.dirname(item.originalPath),realParent=await fs.realpath(parent);
- if(realParent.toLowerCase()!==path.resolve(parent).toLowerCase())throw Error("The original folder is now a link. Restore manually after reviewing it.");
+ if(!sameLocalPath(realParent,parent))throw Error("The original folder is now a link. Restore manually after reviewing it.");
  const held=sourceFile(id);
  if((await digest(held))!==item.sha256)throw Error("File content has changed while held. Restore is blocked.");
  try{await fs.lstat(item.originalPath);throw Error("A file already exists at the original location. Restore will not overwrite it.");}
@@ -76,7 +77,7 @@ async function restore(win,id){
  const confirmed=await dialog.showMessageBox(win,{
   type:"warning",title:"Restore file from review vault?",
   message:"Restore "+item.name+" to its original folder?",
-  detail:item.originalPath+"\n\nThis file might still be unsafe. Case Closed AI has not certified it. Consider checking the file in Windows Security before restoring.",
+  detail:item.originalPath+"\n\nThis file might still be unsafe. Case Closed AI has not certified it. "+(process.platform==="win32"?"Consider checking the file in Windows Security before restoring.":"Review it with trusted security software or IT support before restoring."),
   buttons:["Cancel","Restore"],defaultId:0,cancelId:0,noLink:true
  });
  if(confirmed.response!==1)return {restored:false};

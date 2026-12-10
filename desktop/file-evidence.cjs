@@ -11,8 +11,8 @@ function referencedByDefender(filename,resources=[]){
  const target=path.resolve(filename).toLowerCase();
  return (Array.isArray(resources)?resources:[]).some(r=>normalizeFileResource(r)===target);
 }
-function signatureExplanation(signature){
- if(!signature)return "Windows publisher-signature check unavailable.";
+function signatureExplanation(signature,platform=process.platform){
+ if(!signature)return platform==="win32"?"Windows publisher-signature check unavailable.":platform==="darwin"?"macOS code-signature validation is not performed by this build. A file hash or filename does not establish safety.":"Publisher-signature validation is not performed on this platform by this build.";
  switch(signature.status){
   case "Valid":return "Windows validated this file's publisher signature. A valid signature does not prove that its behavior is safe.";
   case "NotSigned":return "No valid Authenticode publisher signature was found. Many legitimate files are unsigned; this is not proof of malware.";

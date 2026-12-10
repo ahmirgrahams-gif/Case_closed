@@ -3,14 +3,14 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const {createBridge}=require("../desktop/shield-bridge.cjs");
-const {installedBrowsers,storeUrl,listings,extensionManagerUrl}=require("../desktop/shield-setup.cjs");
+const {installedBrowsers,storeUrl,listings,extensionManagerUrl,browserLaunch}=require("../desktop/shield-setup.cjs");
 const ORIGIN="chrome-extension://"+"a".repeat(32);
 test("Chrome/Edge executable detection uses known user and system paths",()=>{
  const env={LOCALAPPDATA:"C:\\Users\\Tester\\AppData\\Local",PROGRAMFILES:"C:\\Program Files",
    "PROGRAMFILES(X86)":"C:\\Program Files (x86)"};
  const recognized=new Set([
-  path.join(env.LOCALAPPDATA,"Google","Chrome","Application","chrome.exe"),
-  path.join(env["PROGRAMFILES(X86)"],"Microsoft","Edge","Application","msedge.exe")
+  path.win32.join(env.LOCALAPPDATA,"Google","Chrome","Application","chrome.exe"),
+  path.win32.join(env["PROGRAMFILES(X86)"],"Microsoft","Edge","Application","msedge.exe")
  ]);
  const found=installedBrowsers("win32",env,p=>recognized.has(p));
  assert.deepEqual(found.map(x=>x.id),["chrome","edge"]);
@@ -134,4 +134,26 @@ test("paired Shield resumes connection after app restart without re-entering a c
    assert.equal(heartbeat.status,200);
    assert.equal(second.status().paired[0].connected,true);
  }finally{await second.stop();}
+});
+
+
+test("Mac browser discovery finds both system and user Applications and opens through Launch Services",()=>{
+ const home="/Users/Review User";
+ const paths=new Set([
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  home+"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+ ]);
+ const found=installedBrowsers("darwin",{HOME:home},candidate=>paths.has(candidate));
+ assert.deepEqual(found.map(item=>item.id),["chrome","edge"]);
+ const launch=browserLaunch(found[1],"darwin");
+ assert.equal(launch.command,"/usr/bin/open");
+ assert.deepEqual(launch.args,["-a",home+"/Applications/Microsoft Edge.app","edge://extensions/"]);
+ assert.equal(launch.waitForExit,true);
+});
+
+test("Windows browser launch preserves direct executable and fixed extensions URL",()=>{
+ const browser={id:"chrome",installed:true,executable:"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"};
+ assert.deepEqual(browserLaunch(browser,"win32"),{command:browser.executable,args:["chrome://extensions/"],waitForExit:false});
+ assert.throws(()=>browserLaunch({...browser,id:"arbitrary"},"win32"),/Unsupported browser/);
+ assert.throws(()=>browserLaunch({...browser,application:"not-an-app"},"darwin"),/path is invalid/);
 });

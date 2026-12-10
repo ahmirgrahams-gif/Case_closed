@@ -2,6 +2,7 @@
 // Read-only OS diagnostics. No file modification or hidden telemetry.
 // Static PowerShell commands: no user input is interpolated into commands.
 const os = require("node:os");
+const nativePlatform = require("./platform-native.cjs");
 const fs = require("node:fs/promises");
 const dns = require("node:dns/promises");
 const https = require("node:https");
@@ -15,15 +16,16 @@ function check(id,title,status,summary,evidence,nextStep,source){
 function percent(part,whole){
   return Number(whole)>0 ? Math.max(0,Math.min(100,Math.round(100*Number(part)/Number(whole)))) : null;
 }
-function memoryCheck(free,total){
+function memoryCheck(free,total,platform=process.platform){
   const pct=percent(free,total);
   if(pct===null)return check("memory","Memory","unknown","Memory information unavailable.",null,"Retry the scan.","OS memory");
+  if(platform==="darwin")return check("memory","Memory snapshot","unknown","Free-memory snapshot only; macOS memory pressure was not measured.",String(pct)+"% free ("+(free/1073741824).toFixed(1)+" of "+(total/1073741824).toFixed(1)+" GiB)","Check Memory Pressure in Activity Monitor. macOS uses memory for caching; low free RAM alone does not establish a problem.","OS memory snapshot");
   return check("memory","Memory",pct<10?"attention":"ok",pct<10?"Available memory is low.":"Available memory is above the basic threshold.",String(pct)+"% available ("+(free/1073741824).toFixed(1)+" of "+(total/1073741824).toFixed(1)+" GiB)","Close unnecessary programs, then scan again. This is a snapshot, not proof of a memory leak.","OS memory");
 }
-function cpuCheck(busy){
+function cpuCheck(busy,platform=process.platform){
   if(!Number.isFinite(busy))return check("cpu","Processor","unknown","CPU activity unavailable.",null,"Retry the scan.","OS CPU counters");
   const pct=Math.round(busy);
-  return check("cpu","Processor",pct>=90?"attention":"ok",pct>=90?"CPU activity was high in this short sample.":"No high CPU activity in this short sample.",String(pct)+"% busy in a brief sample","Look for sustained high activity in Task Manager. A brief peak does not prove a fault.","OS CPU counters");
+  return check("cpu","Processor",pct>=90?"attention":"ok",pct>=90?"CPU activity was high in this short sample.":"No high CPU activity in this short sample.",String(pct)+"% busy in a brief sample","Look for sustained high activity in "+(platform==="darwin"?"Activity Monitor":platform==="win32"?"Task Manager":"your system monitor")+". A brief peak does not prove a fault.","OS CPU counters");
 }
 function diskChecks(disks){
   if(!Array.isArray(disks)||!disks.length)return [check("disk","Storage","unknown","Disk information unavailable.",null,"Check storage in OS settings.","OS storage")];
@@ -102,23 +104,28 @@ async function probeInternet(){
   }catch{}
   return {dns:dnsOK,https:httpsOK};
 }
-function getCapabilities(){
-  return {native:true,platform:process.platform,defenderQuickScan:process.platform==="win32",readOnlyHealthChecks:true};
+function getCapabilities(platform=process.platform,architecture=process.arch){
+  return nativePlatform.capabilities(platform,architecture);
 }
-async function runHealthScan(options={}){
-  const platform=process.platform;
+async function runHealthScan(options={},services={}){
+  const platform=services.platform||process.platform;
+  const system=services.os||os;
   const [cpu,w,net]=await Promise.all([
-    measureCpu(),
-    platform==="win32"?windowsInfo().catch(()=>null):portableDisks().then(disks=>({disks,defender:null,firewall:[]})),
-    options.internet===true?probeInternet():Promise.resolve(null)
+    (services.measureCpu||measureCpu)(),
+    platform==="win32"?(services.windowsInfo||windowsInfo)().catch(()=>null):(services.portableDisks||portableDisks)().then(disks=>({disks,defender:null,firewall:[]})),
+    options.internet===true?(services.probeInternet||probeInternet)():Promise.resolve(null)
   ]);
-  const checks=[memoryCheck(os.freemem(),os.totalmem()),cpuCheck(cpu),...diskChecks(w&&w.disks)];
+  const checks=[memoryCheck(system.freemem(),system.totalmem(),platform),cpuCheck(cpu,platform),...diskChecks(w&&w.disks)];
   if(platform==="win32")checks.push(defenderCheck(w&&w.defender),firewallCheck(w&&w.firewall));
   checks.push(networkCheck(net));
-  return {scannedAt:new Date().toISOString(),platform,platformRelease:os.release(),evidenceType:"Native OS observations",checks};
+  const limitations=platform==="darwin"?[
+    "macOS antivirus, XProtect, Gatekeeper, firewall and publisher signatures are not checked by this build.",
+    "Memory pressure is not measured; storage checks cover the home volume only. This is not a malware or hardware-component test."
+  ]:platform==="win32"?["Read-only status observations do not prove a device is malware-free or that hardware components are healthy."]:["Antivirus and firewall status are not checked; storage checks cover the home volume only."];
+  return {scannedAt:new Date().toISOString(),platform,platformRelease:system.release(),evidenceType:"Native OS observations",checks,limitations};
 }
-async function requestDefenderQuickScan(){
-  if(process.platform!=="win32")throw new Error("Microsoft Defender Quick Scan requires Windows.");
+async function requestDefenderQuickScan({platform=process.platform,runPowerShell=powershell}={}){
+  if(platform!=="win32")throw new Error("Microsoft Defender Quick Scan requires Windows. This app does not start an antivirus scan on macOS or Linux.");
   const script=[
     "$ErrorActionPreference = 'Stop'",
     "$s = Get-MpComputerStatus -ErrorAction Stop",
@@ -126,7 +133,7 @@ async function requestDefenderQuickScan(){
     "Start-MpScan -ScanType QuickScan -ErrorAction Stop",
     "@{Requested=$true;At=(Get-Date).ToString('o')} | ConvertTo-Json -Compress"
   ].join("\n");
-  const result=JSON.parse(await powershell(script,600000));
+  const result=JSON.parse(await runPowerShell(script,600000));
   if(result.Requested!==true)throw new Error("Defender did not confirm scan request.");
   return {requested:true,at:result.At,message:"Windows Defender accepted the Quick Scan request. Check Windows Security for progress, completion and detections. This app does not certify that the device is clean."};
 }

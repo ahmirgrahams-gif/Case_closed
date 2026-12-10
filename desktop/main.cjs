@@ -1,9 +1,10 @@
 "use strict";
-const {app,BrowserWindow,ipcMain,Tray,Menu,screen,Notification,safeStorage}=require("electron");
+const {app,BrowserWindow,ipcMain,Tray,Menu,screen,Notification,safeStorage,nativeImage}=require("electron");
 const path=require("node:path");
 const fs=require("node:fs");
 const fsAsync=require("node:fs/promises");
 const diagnostics=require("./diagnostics.cjs");
+const nativePlatform=require("./platform-native.cjs");
 const cloudAI=require("./cloud-investigator.cjs");
 const ollama=require("./ollama-investigator.cjs");
 const {defenderHistory}=require("./defender-history.cjs");
@@ -32,15 +33,40 @@ async function saveShieldPairings(pairs){
 const shieldBridge=createBridge({loadPairings:loadShieldPairings,savePairings:saveShieldPairings});
 
 const APP_TITLE="Case Closed AI";
-const SPLASH_MINIMUM_MS=3600;
+const SPLASH_MINIMUM_MS=650;
 const BACKGROUND_FLAG="--background";
+// Packaged smoke tests use an explicit isolated profile, never a real user's cases.
+const smokeMode=process.env.CASE_CLOSED_SMOKE_TEST==="1";
+if(smokeMode){
+  const smokeUserData=process.env.CASE_CLOSED_SMOKE_USER_DATA;
+  if(!smokeUserData||!path.isAbsolute(smokeUserData))throw Error("Smoke tests require an absolute isolated user-data directory.");
+  fs.mkdirSync(smokeUserData,{recursive:true});
+  app.setPath("userData",smokeUserData);
+}
 const single=app.requestSingleInstanceLock();
 if(!single){app.quit();}
 let scanning=false,securityScan=false,quitting=false,mainWindow=null,splashWindow=null,alertWindow=null,tray=null,monitor=null;
 let settings={background:true,notifications:true,autoStart:false};
 let alertFinding=null;
-const iconPath=()=>path.join(__dirname,"..","assets","case-closed.ico");
-const validIcon=()=>fs.existsSync(iconPath())?iconPath():undefined;
+const assetPath=name=>path.join(__dirname,"..","assets",name);
+const validIcon=()=>{
+  const filename=assetPath(process.platform==="win32"?"case-closed.ico":"case-closed.png");
+  return fs.existsSync(filename)?filename:undefined;
+};
+function trayImage(){
+  if(process.platform==="darwin"){
+    const template=assetPath("case-closedTemplate.png");
+    if(fs.existsSync(template)){
+      const image=nativeImage.createFromPath(template);
+      if(!image.isEmpty()){image.setTemplateImage(true);return image;}
+    }
+    const filename=validIcon();
+    if(!filename)return null;
+    const image=nativeImage.createFromPath(filename);
+    return image.isEmpty()?null:image.resize({width:18,height:18});
+  }
+  return validIcon();
+}
 const settingsPath=()=>path.join(app.getPath("userData"),"preferences.json");
 function sanitisePrefs(p){return {
   background:p?.background===true,
@@ -58,18 +84,21 @@ async function saveSettings(){
   await fsAsync.writeFile(tmp,JSON.stringify(settings,null,2),{encoding:"utf8",mode:0o600});
   await fsAsync.rename(tmp,filename);
 }
+function startupSupport(){return nativePlatform.startupAvailability(process.platform,app.isPackaged&&!smokeMode);}
 function setStartup(enable){
-  if(!app.isPackaged)return {supported:false,enabled:false};
+  const support=startupSupport();
+  if(!support.supported)return {...support,enabled:false};
   app.setLoginItemSettings({
     openAtLogin:enable,
     path:process.execPath,
     args:enable?[BACKGROUND_FLAG]:[]
   });
   const state=app.getLoginItemSettings({path:process.execPath,args:enable?[BACKGROUND_FLAG]:[]});
-  return {supported:true,enabled:state.openAtLogin};
+  return {supported:true,enabled:state.openAtLogin===true&&state.executableWillLaunchAtLogin!==false};
 }
 function getSettings(){
-  return {...settings,monitor:monitor?.status(),startupSupported:app.isPackaged};
+  const startup=startupSupport();
+  return {...settings,monitor:monitor?.status(),startupSupported:startup.supported,startupReason:startup.reason,platform:process.platform};
 }
 function openMain(page="home"){
   if(!mainWindow||mainWindow.isDestroyed())createMainWindow();
@@ -127,9 +156,12 @@ function showMascot(finding){
 }
 function createTray(){
   if(tray)return;
-  if(!validIcon()){console.warn("No icon; tray unavailable");return;}
-  tray=new Tray(validIcon());
-  tray.setToolTip("Case Closed AI — background device monitoring");
+  try{
+    const image=trayImage();
+    if(!image){console.warn("No supported icon; tray unavailable");return;}
+    tray=new Tray(image);
+  }catch(error){console.warn("Tray unavailable:",error.message);return;}
+  tray.setToolTip("Case Closed AI");
   tray.on("double-click",()=>openMain("alerts"));
   refreshTray();
 }
@@ -179,7 +211,7 @@ ipcMain.handle("caseclosed:companion-action",async(_event,action)=>{
   }
   if(!Object.hasOwn(COMPANION_URLS,action))throw Error("Unsupported shortcut.");
   if(action==="chrome-extensions"||action==="edge-extensions"){
-    // Browser's internal URLs may not be supported by Windows Shell associations.
+    // Browser-internal URLs are not ordinary OS URL associations.
     return {message:"Copy and paste "+COMPANION_URLS[action]+" into your browser address bar. Then enable Developer mode and choose Load unpacked."};
   }
   await shell.openExternal(COMPANION_URLS[action]);
@@ -191,10 +223,12 @@ async function browserManager(browser){
  const found=available.find(item=>item.id===browser);
  if(!found)throw Error("This browser was not detected on your computer. Install Chrome or Edge, then refresh.");
  await new Promise((resolve,reject)=>{
-   const child=spawn(found.executable,[shieldSetup.extensionManagerUrl(browser)],
-     {windowsHide:false,detached:true,stdio:"ignore"});
+   const launch=shieldSetup.browserLaunch(found);
+   const child=spawn(launch.command,launch.args,
+     {windowsHide:false,detached:!launch.waitForExit,stdio:"ignore"});
    child.once("error",reject);
-   child.once("spawn",()=>{child.unref();resolve();});
+   if(launch.waitForExit)child.once("exit",code=>code===0?resolve():reject(Error("The browser could not be opened. Open its extensions page manually.")));
+   else child.once("spawn",()=>{child.unref();resolve();});
  });
  return {message:"Opened "+found.label+"'s extensions manager. Enable Developer mode and use Load unpacked for the bundled Shield folder."};
 }
@@ -212,7 +246,10 @@ ipcMain.handle("caseclosed:shield-open-store",async(_event,browser)=>{
  return {message:"Opened the official "+(browser==="chrome"?"Chrome Web Store":"Microsoft Edge Add-ons")+" listing. Approve installation in your browser."};
 });
 
-ipcMain.handle("caseclosed:capabilities",()=>diagnostics.getCapabilities());
+ipcMain.handle("caseclosed:capabilities",()=>{
+  const startup=startupSupport();
+  return {...diagnostics.getCapabilities(),startupAtLogin:startup.supported,startupReason:startup.reason,version:app.getVersion()};
+});
 ipcMain.handle("caseclosed:ollama-status",()=>ollama.status());
 ipcMain.handle("caseclosed:ollama-investigate",(_event,payload)=>ollama.investigate(payload));
 let pullingModel=false;
@@ -229,7 +266,7 @@ ipcMain.handle("caseclosed:ollama-pull",async(event,model)=>{
 });
 ipcMain.handle("caseclosed:ollama-install-help",()=>{
   const {shell}=require("electron");
-  return shell.openExternal("https://ollama.com/download/windows");
+  return shell.openExternal(nativePlatform.ollamaDownloadUrl());
 });
 ipcMain.handle("caseclosed:cloud-status",()=>cloudAI.health());
 ipcMain.handle("caseclosed:cloud-investigate",(_event,payload)=>cloudAI.investigate(payload));
@@ -264,8 +301,9 @@ ipcMain.handle("caseclosed:monitor-settings",async(_event,values)=>{
   if(typeof v.background==="boolean")settings.background=v.background;
   if(typeof v.notifications==="boolean")settings.notifications=v.notifications;
   if(typeof v.autoStart==="boolean"){
-    settings.autoStart=v.autoStart;
-    setStartup(v.autoStart);
+    const startup=setStartup(v.autoStart);
+    settings.autoStart=startup.enabled;
+    if(v.autoStart&&!startup.supported)throw Error(startup.reason);
   }
   await saveSettings();monitor?.setEnabled(settings.background);refreshTray();
   return getSettings();
@@ -332,12 +370,24 @@ async function launchWithIntro(){
 }
 if(single)app.on("second-instance",()=>openMain());
 app.on("before-quit",()=>{quitting=true;monitor?.stop();shieldBridge.stop().catch(()=>{});});
+app.on("window-all-closed",()=>{
+  // macOS keeps the application available from its Dock/menu until Quit is chosen.
+  if(process.platform!=="darwin"&&!tray)app.quit();
+});
 app.whenReady().then(async()=>{
   if(!single)return;
-  // Remove Electron\'s default File / Edit / View / Window / Help application menu.
-  Menu.setApplicationMenu(null);
-  app.setAppUserModelId("ai.caseclosed.desktop");
+  if(process.platform==="darwin"){
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      {label:APP_TITLE,submenu:[{role:"about"},{type:"separator"},{role:"services"},{type:"separator"},{role:"hide"},{role:"hideOthers"},{role:"unhide"},{type:"separator"},{role:"quit"}]},
+      {role:"editMenu"},
+      {label:"View",submenu:[{role:"resetZoom"},{role:"zoomIn"},{role:"zoomOut"},{type:"separator"},{role:"togglefullscreen"}]},
+      {role:"windowMenu"}
+    ]));
+  }else Menu.setApplicationMenu(null);
+  if(process.platform==="win32")app.setAppUserModelId("ai.caseclosed.desktop");
   await loadSettings();
+  if(!startupSupport().supported)settings.autoStart=false;
+  if(smokeMode)settings={background:false,notifications:false,autoStart:false};
   try{await shieldBridge.start();}catch(err){console.warn("Shield connection bridge unavailable:",err.message);}
   monitor=createMonitor({
     onFindings:async findings=>{notifyFinding(findings);},

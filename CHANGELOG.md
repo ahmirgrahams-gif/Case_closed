@@ -1,5 +1,16 @@
 # Case Closed AI — Update Log
 
+## v0.11.0 — December 10, 2026 (Mac review build and installer polish)
+
+- Added a universal macOS app for Apple Silicon and Intel, a drag-to-Applications DMG, macOS 11 minimum metadata, and an explicit ad-hoc review-signing hook. This is not Developer ID signed or Apple notarized.
+- Added a macOS workflow that verifies both executable architectures and bundle integrity, then launches the same packaged app on Apple Silicon and Intel and saves/reloads a verified monitor case.
+- Made native controls and setup links platform-aware. Windows Defender/history/Authenticode features remain available on Windows and are not offered as Mac functions. Mac login launch is unavailable in this review build.
+- Added native macOS menu/menu-bar behavior, Mac-safe file review boundaries, user-level browser discovery, and honest memory/diagnostic reporting.
+- Refined the folder/lens app icon, branded Windows installer header/sidebar, Mac installation background, and startup screen. Replaced the long decorative startup progress animation with a short workspace-opening state.
+- Preserved answer-driven hardware checks, the six troubleshooting stages, user-observed action results, verification gates, and complete saved cases from v0.10.0.
+- Hardware guides may investigate a different computer from the host Mac. Follow the affected device's service instructions; integrated Mac memory/storage is not treated as a user-reseatable PC part.
+
+
 ## v0.10.0 — December 10, 2026 (recorded troubleshooting)
 
 - Recognize additional everyday power, RAM and storage descriptions with a shared browser/CommonJS/ESM scope policy.
