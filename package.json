@@ -1,8 +1,8 @@
 {
   "name": "case-closed-ai",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
-  "description": "Case Closed AI desktop diagnostics, Qwen3.5 assistance and guided Shield setup with local pairing",
+  "description": "Case Closed AI guided hardware troubleshooting, recorded tests and verified case handoffs with optional AI",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",

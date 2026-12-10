@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - name: Run diagnostic unit tests
-        run: node --test test/*.test.cjs
+        run: npm test
       - name: Verify embedded application JavaScript parses
         run: |
           node - <<'NODE'

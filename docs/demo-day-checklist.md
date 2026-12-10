@@ -1,53 +1,59 @@
 # Case Closed AI — Demo Day acceptance checklist
 
-**Audience:** Help-desk technicians, school IT staff, field technicians and students learning troubleshooting. **Positioning:** a guided triage and ticket-documentation assistant, not an automatic repair tool or antivirus replacement.
+**Audience:** IT students, newer help-desk technicians, and school IT staff who want consistent investigations and useful handoffs. **Positioning:** a guided troubleshooting and case-documentation prototype. Suggested causes and user-entered verification remain observations to review, not an independent hardware diagnosis.
 
-## Live demo (monitor no signal)
-1. On the actual Windows demo laptop, open the newly built Case Closed AI installer. Verify the file is from the intended GitHub Actions run; this unsigned review installer may trigger publisher warnings.
-2. Open **Open a case**, type **My external monitor says no signal** (do not start only from a shortcut).
-3. Answer: monitor menu works = **Yes**; computer powers on = **Yes**; known-good alternate cable/input/monitor works = **Yes**.
-4. Confirm that the **first recommended action focuses on the original cable, video input or connector**. Explain that this is a hypothesis, not a proven diagnosis.
-5. Observe six **labeled stages**: Identify, Protect, Isolate, Test, Apply fix, Verify. Mark a step as tried only after a real action. Enter a technician note describing exactly what was tested.
-6. Complete actual verification checks only if the original monitor is working. If it is not, select **Still having the problem**, preserving the unresolved status.
-7. Open **Casebook** and demonstrate the original complaint, possible cause, action attempts, verification outcome, status and notes. Export the technician ticket and read it before sharing.
-8. Repeat the monitor case with **no power** to the monitor/computer. Confirm the first action changes to **external power checks** rather than blaming a display cable.
+## Live demo: monitor says no signal
 
-## Six distinct typed-hardware acceptance tests
+Use the actual Windows demo laptop and the new installer. Record its version and commit in the sign-off log. Demonstrate only observations you actually made; if using a prepared training scenario, identify it as a simulation.
 
-| ID | Symptom typed (no starter) | Expected case |
-|---|---|---|
-| IT-01 | My PC beeps after I added new RAM | RAM / POST diagnostics |
-| IT-02 | My laptop won't boot after upgrading RAM | RAM / compatibility |
-| IT-03 | My computer does not detect my new SSD | HDD/SSD detection |
-| IT-04 | My hard drive is missing after reboot | HDD/SSD detection |
-| IT-05 | My external monitor says no signal | Monitor / signal |
-| IT-06 | My PC will not turn on | Computer / power |
+1. Open **Open a case** and type **Monitor says no signal**.
+2. Answer that the monitor's menu works and the computer powers on. For the third answer, select **A different cable restored the picture** only if changing the cable, while keeping the same PC, monitor and selected input, actually restored it.
+3. Show how the likely cause and first check focus on the original cable or cable connection. Explain the competing causes and why the reported substitution narrows them.
+4. Walk through the six methodology sections in order: identify; form a cause theory; test it; plan and implement; verify and prevent; document. The six suggested checks are practical actions within this process.
+5. Under the theory-test section, record what was compared and what happened. Under the plan section, record the intended fix. Mark only the checks actually performed, and write the observed result for each marked check.
+6. Retest the original monitor after the fix. Complete verification checkboxes only after doing their tasks, and describe the observed retest. A resolved case requires those details. If the fault remains or testing cannot continue, enter a specific reason to keep the case open.
+7. Save the case, reopen **Casebook**, and show the original complaint, readable diagnostic answers, likely cause, actual attempts and their results, verification or open reason, and the six stage records. Restart the app and confirm the record persists.
+8. Export the saved ticket, open it, and confirm the same details are present. Review the content before displaying or sharing it.
+9. Start another monitor case and report **no power** for both devices. Confirm that the cause and next checks change to the power path. Explain why cable/graphics troubleshooting waits until the devices have power.
 
-For each, verify that intake is accepted, exactly three questions are asked before showing likely causes, at least two possible causes are compared, six ordered stages appear, and the saved case can be exported. Do not claim six cases passed unless the current GitHub Actions run is green and the physical demo-laptop walkthrough is recorded.
+## Six hardware scenarios
 
-## Three IT facts to explain without AI
-1. **POST versus operating system:** if the computer does not complete power-on self-test, Windows driver changes are unlikely to address the initial hardware failure.
-2. **BIOS/UEFI versus Disk Management:** if a storage drive is visible to firmware but not Windows, check operating-system disk/controller visibility before disassembling the computer or initializing a disk.
-3. **Evidence versus hypothesis:** a monitor displaying "no signal" does not prove the GPU failed. Use a known-good cable/input and monitor power indications to isolate components. Never claim a repair was verified solely from an AI response.
+Run every scenario from both a typed symptom and its shortcut. The answer combinations, expected branches and automation log are in [hardware-validation.md](hardware-validation.md). They cover desktop power, laptop charging, RAM/POST, SATA HDD detection, NVMe SSD visibility, and display-cable substitution. An additional USB test covers external-drive guidance.
+
+The automated browser tests simulate native integrations. Record physical laptop results separately; do not describe a simulated successful test as a real hardware repair.
+
+## Three IT facts the team should explain
+
+1. **Startup and operating-system failures are different.** A fault before the operating system starts calls for power and model-specific POST observations before Windows driver changes. The app's RAM and power guides should demonstrate this distinction.
+2. **Firmware detection helps narrow a missing drive.** A drive visible to firmware but missing from Windows calls for disk/controller visibility checks. Unbacked-up data changes the risk of further operations; the guide must not imply that initialization or formatting is a safe first step.
+3. **A substitution needs controlled variables.** A new cable on the same PC, monitor and input provides different evidence from replacing the whole monitor. “No signal” alone does not establish a graphics-card failure.
+
+These explanations correspond to the implemented checks in [hardware-investigation.js](../src/hardware-investigation.js). The process reference is the CompTIA-authored A+ objectives document linked in [hardware-validation.md](hardware-validation.md). Compare the wording with the class handout before sign-off.
 
 ## Team ownership and judge practice
-Each contributor should state: (a) their component or test, (b) what it does, (c) how they verified it, and (d) one limitation. Practice questions include:
-- Why do you ask three questions instead of instantly naming a cause?
-- How do you keep a user's unbacked-up files safe?
-- Which diagnostics are read-only, and which claims are only hypotheses?
-- What makes the next suggested step change?
-- Can the app work without Ollama or internet connectivity?
-- What information stays in local storage and what could be shared with hosted AI?
-- Why is the unsigned review build not equivalent to a publicly signed release?
 
-## Demo laptop sign-off (must be performed by the team)
-- [ ] Install the latest successful Windows build and record its commit SHA.
-- [ ] Verify all six typed sentences above in the real app, not just automated Chromium.
-- [ ] Verify both monitor branches and save/export a case.
-- [ ] Confirm no console errors, missing buttons or failed downloads.
-- [ ] Check Defender stays enabled; do not test risky physical faults on live hardware.
-- [ ] Open exported ticket and redact personal information before showing it.
-- [ ] Record a short offline demo rehearsal; verify the app still provides guided instructions without AI.
-- [ ] Every teammate answers a judge question without prompting or AI support.
+Every contributor should state their component, show one behavior it changes, name a test or observation they used, and explain one remaining limitation. Fill this table with the team's real contributions; do not invent ownership based on who presents a screen.
 
-**Do not mark as release ready** until tests, physical-device inspection and demo rehearsal have been completed.
+| Teammate | Contribution | Evidence they can show | Judge question to practice |
+|---|---|---|---|
+| — | — | — | Why does changing an answer change the next check? |
+| — | — | — | What is measured by the device, and what is reported by a person? |
+| — | — | — | What must be recorded before a case can be resolved? |
+| — | — | — | How can another technician understand an open case? |
+
+Practice without AI assistance. Other useful questions: What happens without internet or Ollama? What keeps unbacked-up drive data safe? What information is sent to optional hosted AI? Which parts of testing simulate Windows? What evidence would show that the app saves a technician time?
+
+## Demo-laptop sign-off
+
+- [ ] Record the installer version, commit, device, Windows version, tester and date.
+- [ ] Install and launch the actual Windows build.
+- [ ] Exercise the six hardware scenarios by typing and through shortcuts.
+- [ ] Verify the monitor cable and no-power branches show different useful next actions.
+- [ ] Record actual test results; save a verified case or an honest open reason.
+- [ ] Restart the installed app, reopen the saved record, export it and inspect the complete ticket.
+- [ ] Check real scan behavior separately from the guided symptoms and synthetic test results.
+- [ ] Rehearse the offline guided flow; test optional AI/Shield only if they will be shown.
+- [ ] Confirm the original symptom was retested before claiming a repair.
+- [ ] Have each teammate answer a judge's question without AI or prompting.
+
+**Sign-off remains pending until the team completes and records the physical rehearsal.**

@@ -8,14 +8,25 @@
 
 1. Open the link above and choose the newest **successful** run on the **main** branch.
 2. Under **Artifacts**, select **CaseClosedAI-Windows-review-unsigned**. GitHub may ask you to sign in to download workflow artifacts.
-3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.9.0-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
+3. Extract the downloaded ZIP, then run the `CaseClosedAI-0.10.0-Setup.exe` installer if that is the filename provided in the build. Read the actual filename when newer versions appear.
 4. Keep Microsoft Defender enabled. The installer is **unsigned**, so Windows SmartScreen may flag its unverified publisher. Do not bypass security warnings unless you trust the source and understand the risk.
 
 **Official releases:** [View published releases](https://github.com/ahmirgrahams-gif/Case_closed/releases/latest). No GitHub Release is published yet. An Actions artifact is a **review/test build**, not a signed or independently verified production release. Workflow artifacts expire, so the latest successful run must be checked.
 
 ## Hardware investigations (development version)
 
-The investigation engine now recognizes RAM installation/detection, monitor **no signal**, missing HDD/SSD drives, and computer power failure. It asks **three diagnostic questions before showing possible causes**, compares at least **two explanations**, and provides **six steps in sequence**. Hardware actions include explicit **power-off and unplug** precautions, professional-service escalation, and safeguards against accidental drive formatting or data loss. A suggested cause is not a confirmed diagnosis.
+The investigation engine recognizes RAM installation/detection, monitor **no signal**, missing HDD/SSD drives, and computer power failure, including ordinary descriptions such as “My PC has no power.” It asks **three diagnostic questions before showing possible causes**, compares at least **two explanations**, and provides **six suggested checks** selected using the answers. Hardware actions include power isolation, manufacturer-specific service precautions, escalation, and safeguards against accidental drive formatting or data loss. A suggested cause is not a confirmed diagnosis.
+
+## What's in v0.10.0 — recorded troubleshooting
+
+- **Answers change the investigation.** Monitor cable, input and monitor substitutions are separate choices. Absent power takes priority over display parts. SATA, NVMe and USB drives receive relevant connection/controller checks, and desktop/laptop power checks account for the source tests already completed.
+- **One input policy across desktop, browser and hosted service.** Everyday no-power, RAM and drive descriptions and typographic apostrophes are recognized without removing the restrictions on unrelated requests.
+- **Six methodology stages, separate from suggested checks.** The case follows identification, probable-cause theory, theory test, plan/implementation, full-function verification/prevention, and documentation. The stage sequence uses the standard A+ methodology; see the source and classroom-alignment note in the validation log.
+- **Record what happened.** Each marked action needs an observed result. Resolving a case also requires theory-test and plan/fix notes, every verification item, and a written retest result. An open case needs a reason and next action; a safe stop can be saved without attempting internal hardware work.
+- **Complete local handoff.** Casebook and text exports retain readable questions/answers, the likely cause, action results, verification or open reason, notes and all six stage records. Saved cases remain unchanged by later AI requests; older cases still export with missing details labeled.
+- **AI receives the diagnostic context.** Both optional AI paths receive the original three readable answers plus recent followups. Recorded checks stay stable, and an old asynchronous response cannot replace a new case's findings.
+
+[Hardware validation log](docs/hardware-validation.md) records six distinct scenarios through typed and shortcut entry, branch comparisons, save/reload/export coverage, and the separate real-device acceptance checklist. Browser tests simulate native Windows/AI responses. They do not establish actual hardware repair, native integration on the demo laptop, or AI answer quality. [Demo rehearsal guide](docs/demo-day-checklist.md).
 
 ## What's in v0.9.0
 

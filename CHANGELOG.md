@@ -1,5 +1,15 @@
 # Case Closed AI — Update Log
 
+## v0.10.0 — December 10, 2026 (recorded troubleshooting)
+
+- Recognize additional everyday power, RAM and storage descriptions with a shared browser/CommonJS/ESM scope policy.
+- Make hardware diagnoses and leading checks depend on display substitutions, power state/source comparisons, drive interface/detection level, data-protection needs and RAM observations.
+- Separate the six standard troubleshooting stages from six suggested checks. Collect theory-test results, plan/fix notes and the observed result of each action marked attempted.
+- Enforce outcome validation before saving: a complete user-reported retest for resolution, or an explicit reason/next action for an open case. Retain readable answers and full stage records in Casebook and exports, including after reload.
+- Include the original three diagnostic answers in local and hosted AI requests. Preserve recorded action identities and ignore stale AI/scan responses from a previous case.
+- Add six distinct typed/shortcut scenario paths, outcome and export persistence coverage, and separate automated checks from physical demo-laptop acceptance.
+- Keep desktop build version 0.10.0 distinct from the unchanged Shield extension version 0.9.0. This remains an unsigned review build.
+
 ## v0.9.0 — December 8, 2026 (Shield setup assistant)
 - Added a **three-step Browser Shield installation assistant** inside the Windows desktop app: detect installed Chrome/Edge, open the correct browser extensions manager, and verify pairing.
 - Chrome/Edge store installation buttons appear **only after a real, validated listing URL is configured** in `desktop/shield-stores.json`. No invented store ID or false published status.
